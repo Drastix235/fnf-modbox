@@ -168,6 +168,9 @@ public class Bridge {
     public String platform() { return "android"; }
 
     @JavascriptInterface
+    public void setTheme(boolean dark) { activity.runOnUiThread(new ThemeRunner(activity, dark)); }
+
+    @JavascriptInterface
     public String appVersion() {
         try { return activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionName; }
         catch (Exception e) { return ""; }

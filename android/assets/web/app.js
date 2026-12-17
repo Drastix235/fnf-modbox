@@ -125,7 +125,26 @@ function moveNavPill() {
   pill.style.transform = `translateX(${b.offsetLeft - 6}px)`;
 }
 addEventListener('resize', moveNavPill);
-addEventListener('scroll', () => $('#top').classList.toggle('scrolled', scrollY > 8), { passive: true });
+/* Bordure de l'en-tête et chargement de la suite : IntersectionObserver (rien ne tourne pendant le défilement). */
+{
+  const sentinel = document.createElement('div');
+  sentinel.style.cssText = 'position:absolute;top:0;height:1px;width:1px';
+  document.body.prepend(sentinel);
+  new IntersectionObserver(([e]) => $('#top').classList.toggle('scrolled', !e.isIntersecting)).observe(sentinel);
+}
+
+/* ---------- thème (clair par défaut) ---------- */
+const darkMq = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme() {
+  const t = N.getPref('theme') || 'light';
+  const dark = t === 'dark' || (t === 'auto' && darkMq.matches);
+  document.documentElement.classList.toggle('dark', dark);
+  if (N.setTheme) N.setTheme(dark);
+  document.querySelectorAll('#themeSeg button').forEach(b => b.classList.toggle('on', b.dataset.theme === t));
+}
+document.querySelectorAll('#themeSeg button').forEach(b => (b.onclick = () => { N.setPref('theme', b.dataset.theme); applyTheme(); }));
+darkMq.addEventListener?.('change', applyTheme);
+applyTheme();
 window.onBack = () => {
   if (!$('#sheet').hidden) { closeSheet(); return true; }
   if (state.tab !== 'catalog') { showTab('catalog'); return true; }
@@ -242,10 +261,10 @@ async function loadMore() {
     state.page = page;
     if (page * PER_PAGE >= total || page >= 50) state.done = true;
     $('#grid').querySelectorAll('.skel').forEach(x => x.remove());
-    $('#grid').insertAdjacentHTML('beforeend', recs.map((r, i) => cardHtml(r, i)).join(''));
+    $('#grid').insertAdjacentHTML('beforeend', recs.map((r, i) => cardHtml(r, Math.min(i, 10))).join(''));
     $('#more').textContent = state.done ? (state.seen.size ? 'Fin de la liste' : 'Aucun résultat') : '';
     // Peu de résultats après filtrage : on enchaîne la page suivante.
-    if (!state.done && document.body.scrollHeight < innerHeight * 1.6) { state.loading = false; return loadMore(); }
+    if (!state.done && $('#more').getBoundingClientRect().top < innerHeight + 800) { state.loading = false; return loadMore(); }
   } catch (e) {
     $('#grid').querySelectorAll('.skel').forEach(x => x.remove());
     $('#more').innerHTML = `Impossible de charger le catalogue.<br><small>${esc(e.message)}</small><br><button class="btn" id="retry">Réessayer</button>`;
@@ -268,9 +287,9 @@ $('#grid').addEventListener('click', e => {
   const c = e.target.closest('.card');
   if (c) openMod(+c.dataset.id);
 });
-window.addEventListener('scroll', () => {
-  if (state.tab === 'catalog' && $('#sheet').hidden && innerHeight + scrollY > document.body.scrollHeight - 600) loadMore();
-}, { passive: true });
+new IntersectionObserver(([e]) => {
+  if (e.isIntersecting && state.tab === 'catalog') loadMore();
+}, { rootMargin: '0px 0px 800px 0px' }).observe($('#more'));
 
 document.querySelectorAll('#sources button').forEach(b => (b.onclick = () => {
   state.src = b.dataset.src;
@@ -375,7 +394,7 @@ function showSheet() {
   const sh = $('#sheet'), sc = $('#scrim');
   clearTimeout(sheetT);
   sh.hidden = sc.hidden = false;
-  sh.style.transform = '';
+  sh.style.removeProperty('--dy');
   sh.scrollTop = 0;
   requestAnimationFrame(() => requestAnimationFrame(() => { sh.classList.add('open'); sc.classList.add('open'); }));
 }
@@ -396,7 +415,7 @@ async function openMod(id) {
 function closeSheet() {
   const sh = $('#sheet'), sc = $('#scrim');
   sh.classList.remove('open', 'drag'); sc.classList.remove('open');
-  sh.style.transform = '';
+  sh.style.removeProperty('--dy');
   sheetMod = null;
   clearTimeout(sheetT);
   sheetT = setTimeout(() => { sh.hidden = sc.hidden = true; }, 480);
@@ -411,11 +430,11 @@ $('#scrim').onclick = closeSheet;
   top.addEventListener('touchmove', e => {
     if (y0 == null) return;
     dy = Math.max(0, e.touches[0].clientY - y0);
-    sh.style.transform = `translateY(${dy}px)`;
+    sh.style.setProperty('--dy', dy + 'px');
   }, { passive: true });
   top.addEventListener('touchend', () => {
     sh.classList.remove('drag');
-    if (dy > 110) closeSheet(); else sh.style.transform = '';
+    if (dy > 110) closeSheet(); else sh.style.removeProperty('--dy');
     y0 = null;
   });
 }

@@ -12,6 +12,7 @@
   };
   window.Native = {
     platform: () => 'ios',
+    setTheme: (dark) => post('setTheme', { dark: !!dark }),
     appVersion: () => S.version || '',
     get: (url, id) => post('get', { url, id }),
     hasStorage: () => !!S.hasStorage,

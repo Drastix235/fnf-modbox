@@ -7,7 +7,17 @@ final class WebViewController: UIViewController, WKScriptMessageHandler, WKUIDel
     private var web: WKWebView!
     private let allowedHosts: Set<String> = ["gamebanana.com", "api.github.com"]
 
-    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+    private var dark = Theme.isDark
+    override var preferredStatusBarStyle: UIStatusBarStyle { dark ? .lightContent : .darkContent }
+
+    private func setTheme(_ d: Bool) {
+        dark = d
+        let bg = d ? Theme.darkBg : Theme.lightBg
+        web.backgroundColor = bg
+        web.scrollView.backgroundColor = bg
+        view.window?.backgroundColor = bg
+        setNeedsStatusBarAppearanceUpdate()
+    }
 
     override func loadView() {
         let uc = WKUserContentController()
@@ -75,6 +85,7 @@ final class WebViewController: UIViewController, WKScriptMessageHandler, WKUIDel
         switch cmd {
         case "get": httpGet(str("url"), cb: int("id"))
         case "pickFolder": pickFolder()
+        case "setTheme": setTheme((b["dark"] as? Bool) ?? false)
         case "setPref": ModStore.shared.setPref(str("k"), str("v"))
         case "installMod":
             JobManager.shared.add(id: int("id"), modId: str("modId"), fileId: str("fileId"), fileName: str("fileName"),

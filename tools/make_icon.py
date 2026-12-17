@@ -120,14 +120,72 @@ def notes(img):
         d.line([(x + sz * 0.9, y - sz * 1.6), (x + sz * 1.6, y - sz * 1.0)], fill=ink, width=int(sz * 0.55))
         d.line([(x + sz * 0.9, y - sz * 1.6), (x + sz * 1.6, y - sz * 1.0)], fill=col, width=int(sz * 0.28))
 
+def character():
+    """« Nova » : personnage original (rappeuse aux cheveux roses, visière futuriste, casque, micro)."""
+    L = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(L)
+    P = lambda x, y: (x * S, y * S)
+    ink = (18, 8, 36, 255)
+    w = int(U * 1.7)
+    skin, skin2 = (255, 214, 186, 255), (240, 176, 150, 255)
+    # sweat à capuche
+    d.rounded_rectangle([*P(0.27, 0.70), *P(0.73, 1.05)], radius=int(S * 0.12), fill=(58, 30, 118, 255), outline=ink, width=w)
+    d.polygon([P(0.42, 0.70), P(0.5, 0.80), P(0.58, 0.70)], fill=skin2, outline=ink, width=w)
+    d.line([P(0.5, 0.80), P(0.5, 1.0)], fill=(63, 233, 255, 255), width=int(U * 1.6))
+    # cou + tête
+    d.rectangle([*P(0.45, 0.62), *P(0.55, 0.72)], fill=skin2, outline=ink, width=w)
+    d.ellipse([*P(0.33, 0.29), *P(0.67, 0.66)], fill=skin, outline=ink, width=w)
+    # oreillettes du casque (derrière les cheveux)
+    for x0 in (0.285, 0.645):
+        d.rounded_rectangle([*P(x0, 0.43), *P(x0 + 0.07, 0.57)], radius=int(U * 3), fill=(245, 245, 255, 255), outline=ink, width=w)
+        d.rounded_rectangle([*P(x0 + 0.018, 0.455), *P(x0 + 0.052, 0.545)], radius=int(U * 1.5), fill=(63, 233, 255, 255))
+    # cheveux en pointes
+    hair = [P(0.33, 0.47), P(0.31, 0.36), P(0.25, 0.27), P(0.36, 0.28), P(0.35, 0.16), P(0.45, 0.24), P(0.50, 0.10),
+            P(0.56, 0.23), P(0.67, 0.13), P(0.65, 0.27), P(0.77, 0.25), P(0.69, 0.36), P(0.67, 0.47),
+            P(0.62, 0.38), P(0.55, 0.41), P(0.48, 0.36), P(0.42, 0.41), P(0.37, 0.38)]
+    d.polygon(hair, fill=(255, 79, 180, 255), outline=ink, width=w)
+    d.polygon([P(0.40, 0.30), P(0.47, 0.20), P(0.50, 0.30)], fill=(255, 160, 214, 255))
+    d.polygon([P(0.57, 0.28), P(0.64, 0.19), P(0.63, 0.31)], fill=(255, 160, 214, 255))
+    # arceau du casque
+    d.arc([*P(0.30, 0.17), *P(0.70, 0.75)], 198, 342, fill=ink, width=int(U * 3.4))
+    d.arc([*P(0.30, 0.17), *P(0.70, 0.75)], 200, 340, fill=(63, 233, 255, 255), width=int(U * 1.4))
+    # visière futuriste
+    d.rounded_rectangle([*P(0.355, 0.445), *P(0.645, 0.525)], radius=int(U * 4), fill=(20, 12, 50, 255), outline=ink, width=w)
+    d.rounded_rectangle([*P(0.375, 0.46), *P(0.625, 0.475)], radius=int(U * 1), fill=(63, 233, 255, 255))
+    d.polygon([P(0.40, 0.51), P(0.44, 0.485), P(0.46, 0.485), P(0.42, 0.51)], fill=(255, 79, 180, 255))
+    # sourire
+    d.chord([*P(0.43, 0.53), *P(0.59, 0.625)], 0, 180, fill=(255, 255, 255, 255), outline=ink, width=w)
+    d.line([P(0.445, 0.578), P(0.575, 0.578)], fill=ink, width=int(U * 1.6))
+    # main + micro
+    mic_head = [*P(0.585, 0.60), *P(0.685, 0.70)]
+    d.polygon([P(0.625, 0.68), P(0.665, 0.67), P(0.73, 0.86), P(0.69, 0.875)], fill=(40, 22, 80, 255), outline=ink, width=w)
+    d.ellipse([mic_head[0] - U, mic_head[1] - U, mic_head[2] + U, mic_head[3] + U], fill=ink)
+    d.ellipse(mic_head, fill=(200, 200, 225, 255))
+    for i in range(1, 6):
+        x = 0.585 + i * 0.0167
+        d.line([P(x, 0.605), P(x, 0.695)], fill=(120, 110, 160, 255), width=int(U * 0.7))
+    d.ellipse([*P(0.60, 0.613), *P(0.63, 0.635)], fill=(255, 255, 255, 255))
+    d.ellipse([*P(0.63, 0.72), *P(0.73, 0.81)], fill=skin, outline=ink, width=w)
+    # un peu plus petit et plus bas pour rester dans la zone visible de l'icône
+    k = 0.88
+    small = L.resize((int(S * k), int(S * k)), Image.LANCZOS)
+    out = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    out.alpha_composite(small, (int(S * (1 - k) / 2), int(S * (1 - k) / 2 + S * 0.05)))
+    return out
+
 def foreground(mono=False):
     img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    if not mono:
-        glow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-        ImageDraw.Draw(glow).ellipse([S * 0.26, S * 0.18, S * 0.74, S * 0.66], fill=(255, 225, 250, 120))
-        img.alpha_composite(glow.filter(ImageFilter.GaussianBlur(U * 7)))
-        notes(img)
-    img.alpha_composite(mic(mono))
+    ch = character()
+    if mono:
+        a = ch.getchannel("A").point(lambda v: 255 if v > 40 else 0)
+        white = Image.new("RGBA", (S, S), (255, 255, 255, 255))
+        img.paste(white, (0, 0), a)
+        return img
+    glow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    ImageDraw.Draw(glow).ellipse([S * 0.24, S * 0.16, S * 0.76, S * 0.70], fill=(255, 225, 250, 110))
+    img.alpha_composite(glow.filter(ImageFilter.GaussianBlur(U * 7)))
+    notes(img)
+    img.alpha_composite(ch)
     return img
 
 def save(img, name, px):

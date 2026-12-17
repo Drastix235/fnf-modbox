@@ -3,9 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light dark">
 <title>FNF ModBox</title>
 <link rel="stylesheet" href="style.css">
+<script>/* thème avant le premier affichage (évite un flash) */
+(function () { try {
+  var t = (window.Native && Native.getPref('theme')) || 'light';
+  if (t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
+} catch (e) {} })();</script>
 </head>
 <body>
 <!-- fond animé (halos de couleur flous) -->
@@ -63,6 +68,13 @@
   <!-- RÉGLAGES -->
   <section id="tab-settings" class="tab">
     <h1>Réglages</h1>
+    <h2>Apparence</h2>
+    <div class="seg" id="themeSeg">
+      <button data-theme="light">☀️ Clair</button>
+      <button data-theme="dark">🌙 Sombre</button>
+      <button data-theme="auto">Auto</button>
+    </div>
+
     <h2>Moteur de jeu</h2>
     <p class="hint">Les mods FNF ne sont pas des jeux à part : ils se lancent dans un « moteur ». L'appli installe les mods dans le moteur choisi ici.</p>
     <div id="engineList" class="list"></div>

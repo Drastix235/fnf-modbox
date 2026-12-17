@@ -7,8 +7,8 @@ cd "$(dirname "$0")"
 SDK=${SDK:-/c/claude/android-sdk}
 BT=$SDK/build-tools-37
 JAR=$SDK/platform-37/android.jar
-VERSION_CODE=${VERSION_CODE:-3}
-VERSION_NAME=${VERSION_NAME:-1.2}
+VERSION_CODE=${VERSION_CODE:-4}
+VERSION_NAME=${VERSION_NAME:-1.3}
 OUT=build
 
 rm -rf "$OUT"
