@@ -1,0 +1,7 @@
+# compilation
+android/build/
+*.apk
+*.idsig
+# clé de signature : ne jamais publier
+*.keystore
+__pycache__/

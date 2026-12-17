@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FNF ModBox</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <div class="brand"><span class="arrows"><i class="l"></i><i class="d"></i><i class="u"></i><i class="r"></i></span>FNF ModBox</div>
+  <form id="searchForm" autocomplete="off">
+    <input id="search" type="search" placeholder="Rechercher un mod (ex. Hex, Tricky, Sonic…)" enterkeyhint="search">
+  </form>
+</header>
+
+<main>
+  <!-- CATALOGUE -->
+  <section id="tab-catalog" class="tab active">
+    <div id="setup"></div>
+    <div class="chips" id="sources">
+      <button data-src="search" id="srcSearch" hidden>Recherche</button>
+      <button data-src="searchAll" id="srcSearchAll" hidden>Partout sur GameBanana</button>
+      <button data-src="psych" class="on">Mods Psych</button>
+      <button data-src="android">Ports Android</button>
+    </div>
+    <div class="chips small" id="sorts">
+      <button data-sort="Generic_MostViewed" class="on">Populaires</button>
+      <button data-sort="Generic_MostLiked">Mieux notés</button>
+      <button data-sort="Generic_Newest">Nouveautés</button>
+    </div>
+    <div id="grid" class="grid"></div>
+    <div id="more" class="more"></div>
+  </section>
+
+  <!-- INSTALLÉS -->
+  <section id="tab-installed" class="tab">
+    <div class="tabhead">
+      <h2>Mes mods</h2>
+      <button id="play" class="btn primary">▶ Lancer le jeu</button>
+    </div>
+    <p class="hint" id="installedWhere"></p>
+    <div id="installedList" class="list"></div>
+  </section>
+
+  <!-- TÉLÉCHARGEMENTS -->
+  <section id="tab-jobs" class="tab">
+    <div class="tabhead">
+      <h2>Téléchargements</h2>
+      <button id="clearJobs" class="btn ghost">Effacer terminés</button>
+    </div>
+    <div id="jobList" class="list"></div>
+  </section>
+
+  <!-- RÉGLAGES -->
+  <section id="tab-settings" class="tab">
+    <h2>Moteur de jeu</h2>
+    <p class="hint">Les mods FNF ne sont pas des jeux à part : ils se lancent dans un « moteur ». L'appli installe les mods dans le moteur choisi ici.</p>
+    <div id="engineList" class="list"></div>
+
+    <h2>Autorisations</h2>
+    <div class="list">
+      <div class="row">
+        <div class="grow"><b>Accès aux fichiers</b><small>Pour déposer les mods dans le dossier du moteur.</small></div>
+        <button id="permStorage" class="btn"></button>
+      </div>
+      <div class="row">
+        <div class="grow"><b>Installer des applis</b><small>Pour installer le moteur et les ports Android (.apk).</small></div>
+        <button id="permApk" class="btn"></button>
+      </div>
+    </div>
+
+    <h2>Dossier perso <small class="muted">(avancé)</small></h2>
+    <p class="hint">Si tu utilises un autre moteur, indique le chemin de son dossier <code>mods</code>.</p>
+    <div class="row">
+      <input id="customDir" class="grow" placeholder="/storage/emulated/0/…/mods">
+      <button id="saveCustom" class="btn">OK</button>
+    </div>
+
+    <h2>À propos</h2>
+    <p class="hint">Les mods viennent de <a href="https://gamebanana.com/games/8694">GameBanana</a> et appartiennent à leurs auteurs : l'appli les télécharge à la source, sans rien modifier. Pense à liker les mods qui te plaisent sur GameBanana ! Moteurs : ports Android de Psych Engine par FunkinPortingMobile.</p>
+  </section>
+</main>
+
+<nav id="nav">
+  <button data-tab="catalog" class="on"><span>🎵</span>Catalogue</button>
+  <button data-tab="installed"><span>📁</span>Mes mods</button>
+  <button data-tab="jobs"><span>⬇</span>Téléchargements<em id="jobBadge" hidden></em></button>
+  <button data-tab="settings"><span>⚙</span>Réglages</button>
+</nav>
+
+<!-- FICHE D'UN MOD -->
+<div id="sheet" hidden>
+  <div class="sheet-top">
+    <button id="sheetBack" class="icon">←</button>
+    <span id="sheetTitle"></span>
+  </div>
+  <div id="sheetBody"></div>
+</div>
+
+<div id="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
