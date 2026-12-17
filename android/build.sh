@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Compile l'APK sans Gradle : aapt2 -> javac -> d8 -> zipalign -> apksigner
 # Usage : bash build.sh [--install]
-# SDK : build-tools 34 + android.jar (API 33), par défaut celui du projet Stream Deck.
+# SDK : build-tools 37 + android.jar (API 37 = Android 17), dans C:/claude/android-sdk.
 set -euo pipefail
 cd "$(dirname "$0")"
-SDK=${SDK:-/c/claude/tablette/streamdeck/sdk}
-BT=$SDK/build-tools
-JAR=$SDK/platform/android.jar
-VERSION_CODE=${VERSION_CODE:-1}
-VERSION_NAME=${VERSION_NAME:-1.0}
+SDK=${SDK:-/c/claude/android-sdk}
+BT=$SDK/build-tools-37
+JAR=$SDK/platform-37/android.jar
+VERSION_CODE=${VERSION_CODE:-2}
+VERSION_NAME=${VERSION_NAME:-1.1}
 OUT=build
 
 rm -rf "$OUT"
@@ -17,7 +17,7 @@ mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
 echo "== ressources"
 "$BT/aapt2.exe" compile --dir res -o "$OUT/res.zip"
 "$BT/aapt2.exe" link -I "$JAR" --manifest AndroidManifest.xml -A assets -o "$OUT/base.apk" \
-  --java "$OUT/gen" --min-sdk-version 26 --target-sdk-version 33 \
+  --java "$OUT/gen" --min-sdk-version 26 --target-sdk-version 37 \
   --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" "$OUT/res.zip"
 
 echo "== java"

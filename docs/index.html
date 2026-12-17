@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FNF ModBox — les mods Friday Night Funkin' sur Android, en un clic</title>
+<meta name="description" content="Catalogue et installateur de mods Friday Night Funkin' pour Android : choisis un mod, l'appli vérifie qu'il marche sur mobile, le télécharge depuis GameBanana et l'installe.">
+<meta property="og:title" content="FNF ModBox">
+<meta property="og:description" content="Les mods FNF sur Android, en un clic.">
+<meta property="og:image" content="https://drastix235.github.io/fnf-modbox/icon.png">
+<link rel="icon" href="favicon.png">
+<style>
+  :root { --bg:#120a26; --bg2:#1d1238; --card:#241645; --line:#3a2a66; --text:#f5f0ff; --muted:#b2a5d8;
+    --pink:#c24b99; --cyan:#00e5ff; --green:#31e86b; --red:#ff4d57; --accent:#ff4fb4; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--cyan); }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+
+  header.hero { position: relative; overflow: hidden; padding: 64px 0 56px;
+    background: radial-gradient(1200px 500px at 70% -10%, rgba(255,79,180,.35), transparent 60%),
+                radial-gradient(800px 400px at 0% 110%, rgba(0,229,255,.18), transparent 60%); }
+  .hero .wrap { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; }
+  .logo { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; }
+  .logo img { width: 72px; height: 72px; border-radius: 18px; box-shadow: 0 10px 40px rgba(255,79,180,.35); }
+  .logo b { font-size: 22px; letter-spacing: .3px; }
+  h1 { font-size: clamp(34px, 5vw, 54px); line-height: 1.05; margin: 0 0 16px; font-weight: 900; }
+  h1 .grad { background: linear-gradient(90deg, var(--accent), #ffb3e0 40%, var(--cyan)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { font-size: 18px; color: #ddd3fb; max-width: 520px; margin: 0 0 28px; }
+  .dl { display: inline-flex; align-items: center; gap: 12px; background: var(--accent); color: #fff; text-decoration: none;
+    font-weight: 800; font-size: 19px; padding: 16px 26px; border-radius: 16px; box-shadow: 0 12px 34px rgba(255,79,180,.45);
+    transition: transform .15s, box-shadow .15s; }
+  .dl:hover { transform: translateY(-2px); box-shadow: 0 16px 40px rgba(255,79,180,.6); }
+  .dl svg { width: 24px; height: 24px; }
+  .meta { color: var(--muted); font-size: 14px; margin-top: 12px; }
+  .meta a { color: var(--muted); }
+  .phones { position: relative; height: 520px; }
+  .phone { position: absolute; width: 250px; border-radius: 30px; border: 8px solid #0b0618; overflow: hidden;
+    box-shadow: 0 30px 70px rgba(0,0,0,.55); background: #0b0618; }
+  .phone img { display: block; width: 100%; }
+  .phone.a { left: 0; top: 40px; transform: rotate(-6deg); }
+  .phone.b { right: 0; top: 0; transform: rotate(5deg); z-index: 2; }
+
+  section { padding: 56px 0; }
+  h2 { font-size: 30px; margin: 0 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; }
+  .card .ic { font-size: 28px; }
+  .card h3 { margin: 8px 0 6px; font-size: 18px; }
+  .card p { margin: 0; color: #d4caf2; font-size: 15px; }
+
+  .steps { counter-reset: s; display: grid; gap: 14px; }
+  .step { display: flex; gap: 16px; align-items: flex-start; background: var(--bg2); border: 1px solid var(--line); border-radius: 18px; padding: 18px; }
+  .step::before { counter-increment: s; content: counter(s); flex: none; width: 38px; height: 38px; border-radius: 50%;
+    display: grid; place-items: center; font-weight: 900; background: var(--accent); color: #fff; }
+  .step b { display: block; font-size: 17px; }
+  .step span { color: #d4caf2; font-size: 15px; }
+
+  .shots { display: flex; gap: 18px; overflow-x: auto; padding-bottom: 10px; scroll-snap-type: x mandatory; }
+  .shots figure { margin: 0; flex: none; width: 240px; scroll-snap-align: start; }
+  .shots img { width: 100%; border-radius: 22px; border: 6px solid #0b0618; box-shadow: 0 16px 40px rgba(0,0,0,.45); }
+  .shots figcaption { color: var(--muted); font-size: 14px; text-align: center; margin-top: 8px; }
+
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .badge { font-size: 13px; font-weight: 800; padding: 4px 10px; border-radius: 9px; }
+  .ok { background: #0f3b20; color: var(--green); } .bad { background: #3b1015; color: var(--red); } .star { background: var(--accent); color: #fff; }
+
+  details { background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; margin-bottom: 10px; }
+  summary { cursor: pointer; font-weight: 700; }
+  details p { color: #d4caf2; margin: 10px 0 0; }
+
+  .cta { text-align: center; background: linear-gradient(135deg, #3b1d6e, #6b1d5a); border-radius: 26px; padding: 44px 20px; }
+  footer { color: var(--muted); font-size: 14px; padding: 30px 0 50px; border-top: 1px solid var(--line); }
+  .arrows { display: inline-flex; gap: 4px; vertical-align: middle; }
+  .arrows i { width: 10px; height: 10px; border-radius: 3px; display: block; }
+
+  @media (max-width: 820px) {
+    .hero .wrap { grid-template-columns: 1fr; }
+    .phones { height: 430px; max-width: 420px; margin: 0 auto; width: 100%; }
+    .phone { width: 205px; }
+    header.hero { padding-top: 40px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <div class="logo"><img src="icon.png" alt=""><b>FNF ModBox</b></div>
+      <h1>Les mods <span class="grad">Friday Night Funkin'</span> sur ton téléphone, en un clic.</h1>
+      <p class="lead">Fini de fouiller GameBanana sans savoir sur quoi cliquer. Tu choisis un mod, l'appli vérifie qu'il marche sur Android, le télécharge et l'installe tout seul dans le jeu.</p>
+      <a class="dl" id="dl" href="https://github.com/Drastix235/fnf-modbox/releases/latest/download/FNF-ModBox.apk">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M6 11l6 6 6-6M4 21h16"/></svg>
+        Télécharger l'APK
+      </a>
+      <div class="meta"><span id="ver">Version 1.1</span> · Android 8 à 17 · gratuit · <a href="https://github.com/Drastix235/fnf-modbox">code source</a></div>
+    </div>
+    <div class="phones">
+      <div class="phone a"><img src="screens/catalog.jpg" alt="Catalogue des mods"></div>
+      <div class="phone b"><img src="screens/mod.jpg" alt="Fiche d'un mod avec le badge Compatible mobile"></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section>
+    <h2>Ce que fait l'appli</h2>
+    <p class="sub">Aucun mod n'est inclus dans l'appli : elle va les chercher à la source, sur GameBanana, avec le crédit aux auteurs.</p>
+    <div class="grid">
+      <div class="card"><div class="ic">🎵</div><h3>Un vrai catalogue</h3><p>Des milliers de mods Psych Engine : les plus populaires, les mieux notés, les nouveautés, plus les ports Android et la recherche.</p></div>
+      <div class="card"><div class="ic">✅</div><h3>Compatible ou pas ?</h3><p>Avant de télécharger, l'appli regarde ce qu'il y a dans chaque fichier et te dit s'il marche sur mobile.</p>
+        <div class="badges"><span class="badge star">★ Recommandé</span><span class="badge ok">✅ Compatible mobile</span><span class="badge bad">❌ Jeu PC seulement</span></div></div>
+      <div class="card"><div class="ic">⚡</div><h3>Installation en un bouton</h3><p>Téléchargement en arrière-plan, puis décompression (.zip, .7z, .rar) et rangement au bon endroit, même si l'auteur a mal organisé son archive.</p></div>
+      <div class="card"><div class="ic">🎮</div><h3>Le jeu inclus</h3><p>L'appli installe aussi le moteur Psych Engine pour Android, nécessaire pour jouer aux mods, puis le lance d'un bouton.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Installer en 3 étapes</h2>
+    <p class="sub">Compte deux minutes, puis environ 400 Mo pour le moteur de jeu.</p>
+    <div class="steps">
+      <div class="step"><div><b>Télécharge l'APK et ouvre-le</b><span>Android te demande d'autoriser ton navigateur à installer des applis : accepte, c'est normal pour une appli hors Play Store.</span></div></div>
+      <div class="step"><div><b>Suis la « Mise en route »</b><span>Dans l'appli : installer Psych Engine, autoriser l'accès aux fichiers, lancer le jeu une fois pour qu'il prépare ses dossiers.</span></div></div>
+      <div class="step"><div><b>Choisis un mod et joue</b><span>Appuie sur <b style="display:inline">Installer</b> sur un mod marqué « Compatible mobile », puis sur ▶ Jouer. Le mod apparaît dans le menu Mods du jeu.</span></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Captures d'écran</h2>
+    <p class="sub">&nbsp;</p>
+    <div class="shots">
+      <figure><img src="screens/catalog.jpg" alt="" loading="lazy"><figcaption>Le catalogue</figcaption></figure>
+      <figure><img src="screens/mod.jpg" alt="" loading="lazy"><figcaption>La fiche d'un mod</figcaption></figure>
+      <figure><img src="screens/jobs.jpg" alt="" loading="lazy"><figcaption>Les téléchargements</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Questions</h2>
+    <details><summary>Pourquoi certains mods sont marqués « pas compatible » ?</summary>
+      <p>Beaucoup de mods sont publiés comme jeux Windows complets (.exe) : ils ne peuvent pas tourner sur Android. D'autres sont faits pour Codename Engine, qui n'a pas de version Android. L'appli te le dit avant le téléchargement, et propose souvent un autre fichier du même mod qui marche.</p></details>
+    <details><summary>C'est quoi Psych Engine ?</summary>
+      <p>C'est le moteur sur lequel tourne la grande majorité des mods FNF. L'appli installe son portage Android (par FunkinPortingMobile), en version 0.7.3 (recommandée) ou 1.0.4.</p></details>
+    <details><summary>Pourquoi l'appli demande l'accès à tous les fichiers ?</summary>
+      <p>Le moteur range ses mods dans un dossier partagé du téléphone (<code>.PsychMobile0.7.3/mods</code>). L'appli a besoin de cet accès pour y déposer les mods, et elle ne touche à rien d'autre.</p></details>
+    <details><summary>Android affiche un avertissement à l'installation</summary>
+      <p>C'est normal pour une appli installée en dehors du Play Store. Le code est public sur <a href="https://github.com/Drastix235/fnf-modbox">GitHub</a>.</p></details>
+    <details><summary>Ça marche sur iPhone ?</summary>
+      <p>Non : iOS ne permet pas à une appli d'installer des mods dans une autre appli.</p></details>
+  </section>
+
+  <section>
+    <div class="cta">
+      <h2>Prêt à jouer ?</h2>
+      <p class="sub">Gratuit, sans pub, sans compte.</p>
+      <a class="dl" href="https://github.com/Drastix235/fnf-modbox/releases/latest/download/FNF-ModBox.apk">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M6 11l6 6 6-6M4 21h16"/></svg>
+        Télécharger FNF ModBox
+      </a>
+      <div class="meta"><a href="https://github.com/Drastix235/fnf-modbox/releases">Toutes les versions</a></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="arrows"><i style="background:#c24b99"></i><i style="background:#00e5ff"></i><i style="background:#12fa05"></i><i style="background:#f9393f"></i></span>
+    FNF ModBox est un projet de fan, sans lien avec les créateurs de Friday Night Funkin' ni avec GameBanana.
+    Les mods appartiennent à leurs auteurs : pense à les liker sur <a href="https://gamebanana.com/games/8694">GameBanana</a> !
+    Moteur : <a href="https://github.com/ShadowMario/FNF-PsychEngine">Psych Engine</a> (ShadowMario), portage Android par <a href="https://github.com/FunkinPortingMobile">FunkinPortingMobile</a>.
+  </div>
+</footer>
+
+<script>
+  // Version et taille réelles de la dernière release
+  fetch('https://api.github.com/repos/Drastix235/fnf-modbox/releases/latest')
+    .then(r => r.ok ? r.json() : null)
+    .then(rel => {
+      if (!rel) return;
+      const apk = (rel.assets || []).find(a => a.name.endsWith('.apk'));
+      const v = rel.tag_name.replace(/^v/, '');
+      document.getElementById('ver').textContent = 'Version ' + v + (apk ? ' · ' + (apk.size / 1e6).toFixed(1).replace('.', ',') + ' Mo' : '');
+    }).catch(() => {});
+</script>
+</body>
+</html>

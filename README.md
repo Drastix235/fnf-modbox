@@ -1,12 +1,16 @@
 # FNF ModBox
 
+<img src="docs/icon.png" width="96" align="right" alt="">
+
+**Site : https://drastix235.github.io/fnf-modbox/**
+
 Appli Android qui sert de catalogue et d'installateur de mods Friday Night Funkin'.
 
 ## 📥 Télécharger
 
 **[Télécharger FNF-ModBox.apk (dernière version)](https://github.com/Drastix235/fnf-modbox/releases/latest/download/FNF-ModBox.apk)**
 
-1. Ouvre le fichier sur ton téléphone Android (8.0 ou plus récent) et accepte « Installer des applis inconnues ».
+1. Ouvre le fichier sur ton téléphone Android (8.0 à 17) et accepte « Installer des applis inconnues ».
 2. Dans l'appli, suis la « Mise en route » : installer le moteur Psych Engine, autoriser l'accès aux fichiers, lancer le moteur une fois.
 3. Choisis un mod, appuie sur **Installer**, puis sur **▶ Jouer**.
 
@@ -29,7 +33,7 @@ Aucun mod n'est inclus dans l'appli : tout est téléchargé à la source, avec 
 
 ## Compiler
 
-Sans Gradle, avec le SDK du projet Stream Deck (build-tools 34, android.jar API 33) et le JDK :
+Sans Gradle, avec le SDK dans `C:/claude/android-sdk` (build-tools 37, android.jar API 37 = Android 17) et le JDK :
 
 ```bash
 bash android/build.sh            # -> FNF-ModBox.apk
@@ -45,6 +49,14 @@ Contrainte de compilation : pas de classes internes, anonymes ni de lambdas en J
 ```bash
 python tools/devserver.py 8790   # http://127.0.0.1:8790, relaie l'API GameBanana
 ```
+
+## Icône
+
+`python tools/make_icon.py` régénère l'icône adaptative (fond, premier plan, monochrome) et `docs/icon.png`.
+
+## Page de téléchargement
+
+`docs/` est publié par GitHub Pages.
 
 ## Structure
 

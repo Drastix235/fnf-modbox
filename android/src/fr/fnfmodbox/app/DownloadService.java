@@ -7,6 +7,8 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -33,7 +35,8 @@ public class DownloadService extends Service implements Runnable {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        startForeground(1, build());
+        if (Build.VERSION.SDK_INT >= 29) startForeground(1, build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+        else startForeground(1, build());
         handler.removeCallbacks(this);
         handler.postDelayed(this, 1000);
         return START_NOT_STICKY;
@@ -65,6 +68,14 @@ public class DownloadService extends Service implements Runnable {
     }
 
     static void refresh() {}
+
+    /** Android 15+ : un service « dataSync » est limité à 6 h par jour ; on s'arrête proprement. */
+    @Override
+    public void onTimeout(int startId, int fgsType) {
+        Job j = JobManager.active();
+        if (j != null) JobManager.cancel(j.id);
+        stopSelf();
+    }
 
     @Override
     public void onDestroy() {

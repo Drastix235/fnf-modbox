@@ -39,7 +39,11 @@ function makeDevBridge() {
       { id: 'psych073', label: 'Psych Engine 0.7.3', note: 'Recommandé : la grande majorité des mods Psych de GameBanana sont faits pour la 0.7.x.', installed: true, mods: '/storage/emulated/0/.PsychMobile0.7.3/mods', ready: true },
       { id: 'psych104', label: 'Psych Engine 1.0.4', note: 'Version récente (bêta mobile).', installed: false, mods: '/storage/emulated/0/.PsychMobile1.0.4/mods', ready: false }]),
     getPref: k => prefs[k] || '', setPref(k, v) { prefs[k] = v; },
-    installMod: () => 1, installEngine: () => 1, jobs: () => '[]', cancel() {}, clearFinished() {}, openApk() {},
+    installMod: () => 1, installEngine: () => 1,
+    jobs: () => location.hash.includes('demo-jobs') ? JSON.stringify([
+      { id: 3, kind: 'mod', title: 'Shucks V2 (Reconstruction)', image: 'https://images.gamebanana.com/img/ss/mods/220-90_6544f3de8f4d2.jpg', state: 'download', message: 'Téléchargement depuis GameBanana', total: 412e6, done: 268e6 },
+      { id: 2, kind: 'mod', title: 'Snoopy Jank Build', image: '', state: 'done', message: 'Installé dans Psych Engine 0.7.3 : Snoopy mod', total: 1, done: 1 },
+      { id: 1, kind: 'engine', title: 'Psych Engine 0.7.3 (Android)', image: '', state: 'done', message: 'Installé', total: 1, done: 1 }]) : '[]', cancel() {}, clearFinished() {}, openApk() {},
     keepScreenOn() {}, installed: () => '[]', deleteMod: () => true, launchEngine: () => true,
     openUrl(u) { window.open(u); }, freeSpace: () => String(8e9),
   };
@@ -135,7 +139,7 @@ function renderSetup() {
   const steps = [
     { done: e?.installed, t: 'Installer le moteur ' + (e?.label || ''), s: 'Le jeu dans lequel les mods se lancent.', btn: 'Installer', act: () => startEngineInstall(e.id) },
     { done: storage, t: "Autoriser l'accès aux fichiers", s: 'Pour ranger les mods au bon endroit.', btn: 'Autoriser', act: () => N.requestStorage() },
-    { done: e?.ready, t: 'Lancer le moteur une fois', s: 'Il prépare ses dossiers au premier démarrage.', btn: 'Lancer', act: () => N.launchEngine(e.id) || toast("Installe d'abord le moteur") },
+    { done: e?.installed && e?.ready && N.getPref('launched_' + e.id) === '1', t: 'Lancer le moteur une fois', s: 'Il prépare ses dossiers au premier démarrage.', btn: 'Lancer', act: () => { if (!launch(e.id)) toast("Installe d'abord le moteur"); } },
   ];
   const box = $('#setup');
   if (steps.every(s => s.done)) { box.innerHTML = ''; return; }
@@ -494,7 +498,8 @@ function renderJobs(js = jobs()) {
 $('#clearJobs').onclick = () => { N.clearFinished(); renderJobs(); };
 
 /* ---------- mes mods ---------- */
-function play() { if (!N.launchEngine(state.engine)) toast("Le moteur n'est pas installé (voir Réglages)"); }
+function launch(id) { const ok = N.launchEngine(id); if (ok) N.setPref('launched_' + id, '1'); return ok; }
+function play() { if (!launch(state.engine)) toast("Le moteur n'est pas installé (voir Réglages)"); }
 $('#play').onclick = play;
 
 function renderInstalled() {
@@ -540,7 +545,7 @@ function renderSettings() {
     toast('Les mods iront dans ' + currentEngine().label);
   }));
   list.querySelectorAll('[data-eng]').forEach(b => (b.onclick = () => startEngineInstall(b.dataset.eng)));
-  list.querySelectorAll('[data-launch]').forEach(b => (b.onclick = () => N.launchEngine(b.dataset.launch)));
+  list.querySelectorAll('[data-launch]').forEach(b => (b.onclick = () => launch(b.dataset.launch)));
   const s = N.hasStorage(), a = N.canInstallApks();
   $('#permStorage').textContent = s ? '✓ OK' : 'Autoriser';
   $('#permStorage').className = 'btn ' + (s ? '' : 'primary');
@@ -566,3 +571,9 @@ refreshInstalledIds();
 renderSetup();
 resetCatalog();
 pollJobs();
+// Liens directs (servent aussi aux captures d'écran) : #mod=123, #tab=jobs
+{
+  const m = location.hash.match(/mod=(\d+)/), t = location.hash.match(/tab=(\w+)/);
+  if (t) showTab(t[1]);
+  if (m) openMod(+m[1]);
+}

@@ -1,9 +1,10 @@
 package fr.fnfmodbox.app;
 
 import android.app.Activity;
+import android.os.Build;
 import android.os.Bundle;
+import android.widget.FrameLayout;
 import android.view.WindowManager;
-import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 
@@ -16,8 +17,10 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         JobManager.init(getApplicationContext());
-        getWindow().setStatusBarColor(0xFF120A26);
-        getWindow().setNavigationBarColor(0xFF120A26);
+        if (Build.VERSION.SDK_INT < 35) {
+            getWindow().setStatusBarColor(0xFF120A26);
+            getWindow().setNavigationBarColor(0xFF120A26);
+        }
         web = new WebView(this);
         web.setBackgroundColor(0xFF120A26);
         WebSettings s = web.getSettings();
@@ -26,9 +29,18 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         s.setMediaPlaybackRequiresUserGesture(true);
         web.setWebViewClient(new Client(this));
-        web.setWebChromeClient(new WebChromeClient()); // pour confirm() / alert()
+        web.setWebChromeClient(new JsDialogs(this)); // confirm() / alert() en français
         web.addJavascriptInterface(new Bridge(this), "Native");
-        setContentView(web);
+        // Android 15+ dessine l'appli sous les barres système : on décale le contenu.
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(0xFF120A26);
+        root.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        if (Build.VERSION.SDK_INT >= 35) root.setOnApplyWindowInsetsListener(new InsetsListener());
+        setContentView(root);
+        // Android 13+ : retour (et geste « retour prédictif » d'Android 16+).
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, new BackInvoked(this));
+        }
         web.loadUrl("file:///android_asset/web/index.html");
     }
 
@@ -55,6 +67,10 @@ public class MainActivity extends Activity {
     /** Laisse la page gérer le retour (fermer une fiche) avant de quitter. */
     @Override
     public void onBackPressed() {
+        handleBack();
+    }
+
+    void handleBack() {
         web.evaluateJavascript("(window.onBack && onBack()) ? 'true' : 'false'", new BackCallback(this));
     }
 
