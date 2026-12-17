@@ -1,0 +1,79 @@
+name: iOS
+
+on:
+  push:
+    branches: [main]
+    paths: ["ios/**", "android/assets/web/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Outils
+        run: brew install xcodegen
+
+      - name: Projet Xcode
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: IPA (non signée, pour SideStore / AltStore / Sideloadly)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project FNFModBox.xcodeproj -scheme FNFModBox -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/device \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -n 40
+          APP=build/device/Build/Products/Release-iphoneos/FNFModBox.app
+          test -f "$APP/web/index.html"
+          rm -rf Payload && mkdir Payload && cp -R "$APP" Payload/
+          zip -qry ../FNF-ModBox-iOS.ipa Payload
+          ls -la ../FNF-ModBox-iOS.ipa
+
+      - name: Test dans le simulateur
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project FNFModBox.xcodeproj -scheme FNFModBox -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim \
+            CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          APP=build/sim/Build/Products/Debug-iphonesimulator/FNFModBox.app
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k in sorted(d,reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')))")
+          echo "Simulateur : $UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          mkdir -p ../shots
+          # 1) installe un vrai petit mod (SaraHUD) depuis GameBanana
+          xcrun simctl launch "$UDID" fr.fnfmodbox.app --autotest 371851:1591838
+          sleep 12
+          xcrun simctl io "$UDID" screenshot ../shots/1-catalogue.png
+          DATA=$(xcrun simctl get_app_container "$UDID" fr.fnfmodbox.app data)
+          for i in $(seq 1 90); do [ -f "$DATA/Documents/autotest.txt" ] && break; sleep 2; done
+          echo "Résultat : $(cat "$DATA/Documents/autotest.txt" 2>/dev/null || echo 'aucun')"
+          find "$DATA/Documents/test-psych" -maxdepth 3 | head -n 30
+          grep -q '^OK' "$DATA/Documents/autotest.txt"
+          test -f "$DATA/Documents/test-psych/mods/SaraHUD/.modbox.json" || ls "$DATA/Documents/test-psych/mods"
+          # 2) onglet « Mes mods » et « Téléchargements »
+          xcrun simctl terminate "$UDID" fr.fnfmodbox.app || true
+          xcrun simctl launch "$UDID" fr.fnfmodbox.app --hash tab=installed --autotest 371851:1591838
+          sleep 20
+          xcrun simctl io "$UDID" screenshot ../shots/2-mes-mods.png
+          xcrun simctl terminate "$UDID" fr.fnfmodbox.app || true
+          xcrun simctl launch "$UDID" fr.fnfmodbox.app --hash mod=371851
+          sleep 12
+          xcrun simctl io "$UDID" screenshot ../shots/3-fiche.png
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FNF-ModBox-iOS
+          path: FNF-ModBox-iOS.ipa
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-simulateur
+          path: shots/

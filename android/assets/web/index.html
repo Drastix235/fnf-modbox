@@ -2,15 +2,23 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="dark">
 <title>FNF ModBox</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<!-- fond animé (halos de couleur flous) -->
+<div id="bg" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
+
 <header id="top">
-  <div class="brand"><span class="arrows"><i class="l"></i><i class="d"></i><i class="u"></i><i class="r"></i></span>FNF ModBox</div>
-  <form id="searchForm" autocomplete="off">
-    <input id="search" type="search" placeholder="Rechercher un mod (ex. Hex, Tricky, Sonic…)" enterkeyhint="search">
+  <div class="brand">
+    <span class="arrows"><i class="l"></i><i class="d"></i><i class="u"></i><i class="r"></i></span>
+    <span>FNF ModBox</span>
+  </div>
+  <form id="searchForm" class="search glass" autocomplete="off">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="search" type="search" placeholder="Rechercher un mod (Hex, Tricky, Sonic…)" enterkeyhint="search">
   </form>
 </header>
 
@@ -22,7 +30,7 @@
       <button data-src="search" id="srcSearch" hidden>Recherche</button>
       <button data-src="searchAll" id="srcSearchAll" hidden>Partout sur GameBanana</button>
       <button data-src="psych" class="on">Mods Psych</button>
-      <button data-src="android">Ports Android</button>
+      <button data-src="android" id="srcAndroid">Ports Android</button>
     </div>
     <div class="chips small" id="sorts">
       <button data-sort="Generic_MostViewed" class="on">Populaires</button>
@@ -36,8 +44,8 @@
   <!-- INSTALLÉS -->
   <section id="tab-installed" class="tab">
     <div class="tabhead">
-      <h2>Mes mods</h2>
-      <button id="play" class="btn primary">▶ Lancer le jeu</button>
+      <h1>Mes mods</h1>
+      <button id="play" class="btn primary">▶ Jouer</button>
     </div>
     <p class="hint" id="installedWhere"></p>
     <div id="installedList" class="list"></div>
@@ -46,53 +54,66 @@
   <!-- TÉLÉCHARGEMENTS -->
   <section id="tab-jobs" class="tab">
     <div class="tabhead">
-      <h2>Téléchargements</h2>
-      <button id="clearJobs" class="btn ghost">Effacer terminés</button>
+      <h1>Téléchargements</h1>
+      <button id="clearJobs" class="btn ghost">Effacer</button>
     </div>
     <div id="jobList" class="list"></div>
   </section>
 
   <!-- RÉGLAGES -->
   <section id="tab-settings" class="tab">
+    <h1>Réglages</h1>
     <h2>Moteur de jeu</h2>
     <p class="hint">Les mods FNF ne sont pas des jeux à part : ils se lancent dans un « moteur ». L'appli installe les mods dans le moteur choisi ici.</p>
     <div id="engineList" class="list"></div>
 
     <h2>Autorisations</h2>
     <div class="list">
-      <div class="row">
-        <div class="grow"><b>Accès aux fichiers</b><small>Pour déposer les mods dans le dossier du moteur.</small></div>
+      <div class="row glass">
+        <div class="grow"><b id="permStorageTitle">Accès aux fichiers</b><small id="permStorageText">Pour déposer les mods dans le dossier du moteur.</small></div>
         <button id="permStorage" class="btn"></button>
       </div>
-      <div class="row">
+      <div class="row glass" id="rowApk">
         <div class="grow"><b>Installer des applis</b><small>Pour installer le moteur et les ports Android (.apk).</small></div>
         <button id="permApk" class="btn"></button>
       </div>
     </div>
 
-    <h2>Dossier perso <small class="muted">(avancé)</small></h2>
-    <p class="hint">Si tu utilises un autre moteur, indique le chemin de son dossier <code>mods</code>.</p>
-    <div class="row">
-      <input id="customDir" class="grow" placeholder="/storage/emulated/0/…/mods">
-      <button id="saveCustom" class="btn">OK</button>
+    <div id="customSection">
+      <h2>Dossier perso <small class="muted">(avancé)</small></h2>
+      <p class="hint">Si tu utilises un autre moteur, indique le chemin de son dossier <code>mods</code>.</p>
+      <div class="row glass">
+        <input id="customDir" class="grow" placeholder="/storage/emulated/0/…/mods">
+        <button id="saveCustom" class="btn">OK</button>
+      </div>
     </div>
 
     <h2>À propos</h2>
-    <p class="hint">Les mods viennent de <a href="https://gamebanana.com/games/8694">GameBanana</a> et appartiennent à leurs auteurs : l'appli les télécharge à la source, sans rien modifier. Pense à liker les mods qui te plaisent sur GameBanana ! Moteurs : ports Android de Psych Engine par FunkinPortingMobile.</p>
+    <p class="hint">Les mods viennent de <a href="https://gamebanana.com/games/8694">GameBanana</a> et appartiennent à leurs auteurs : l'appli les télécharge à la source, sans rien modifier. Pense à liker les mods qui te plaisent ! Moteur : Psych Engine (ShadowMario), portages mobiles par FunkinPortingMobile.</p>
+    <p class="hint" id="appVersion"></p>
   </section>
 </main>
 
-<nav id="nav">
-  <button data-tab="catalog" class="on"><span>🎵</span>Catalogue</button>
-  <button data-tab="installed"><span>📁</span>Mes mods</button>
-  <button data-tab="jobs"><span>⬇</span>Téléchargements<em id="jobBadge" hidden></em></button>
-  <button data-tab="settings"><span>⚙</span>Réglages</button>
+<nav id="nav" class="glass">
+  <span id="navPill"></span>
+  <button data-tab="catalog" class="on">
+    <svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Catalogue</button>
+  <button data-tab="installed">
+    <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Mes mods</button>
+  <button data-tab="jobs">
+    <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M5 21h14"/></svg>Téléch.<em id="jobBadge" hidden></em></button>
+  <button data-tab="settings">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Réglages</button>
 </nav>
 
-<!-- FICHE D'UN MOD -->
+<!-- FICHE D'UN MOD (feuille qui glisse du bas) -->
+<div id="scrim" hidden></div>
 <div id="sheet" hidden>
-  <div class="sheet-top">
-    <button id="sheetBack" class="icon">←</button>
+  <div class="sheet-top" id="sheetTop">
+    <span class="handle"></span>
+    <button id="sheetBack" class="icon glass" aria-label="Fermer">
+      <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
     <span id="sheetTitle"></span>
   </div>
   <div id="sheetBody"></div>

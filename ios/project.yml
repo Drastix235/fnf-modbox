@@ -1,0 +1,50 @@
+# Projet Xcode généré par XcodeGen (voir .github/workflows/ios.yml)
+name: FNFModBox
+options:
+  bundleIdPrefix: fr.fnfmodbox
+  deploymentTarget:
+    iOS: "15.0"
+packages:
+  ZIPFoundation:
+    url: https://github.com/weichsel/ZIPFoundation
+    from: 0.9.19
+  SWCompression:
+    url: https://github.com/tsolomko/SWCompression
+    from: 4.8.6
+targets:
+  FNFModBox:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Resources/Bridge.js
+        buildPhase: resources
+      - path: Resources/Assets.xcassets
+      - path: ../android/assets/web
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: ZIPFoundation
+      - package: SWCompression
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: FNF ModBox
+        CFBundleShortVersionString: "1.2"
+        CFBundleVersion: "3"
+        LSRequiresIPhoneOS: true
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        UIViewControllerBasedStatusBarAppearance: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fr.fnfmodbox.app
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        MARKETING_VERSION: "1.2"
+        CURRENT_PROJECT_VERSION: "3"

@@ -165,6 +165,15 @@ public class Bridge {
     }
 
     @JavascriptInterface
+    public String platform() { return "android"; }
+
+    @JavascriptInterface
+    public String appVersion() {
+        try { return activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionName; }
+        catch (Exception e) { return ""; }
+    }
+
+    @JavascriptInterface
     public String freeSpace() {
         long f = android.os.Environment.getExternalStorageDirectory().getUsableSpace();
         return String.valueOf(f);

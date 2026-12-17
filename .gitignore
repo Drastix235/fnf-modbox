@@ -5,3 +5,6 @@ android/build/
 # clé de signature : ne jamais publier
 *.keystore
 __pycache__/
+ios/Info.plist
+ios/*.xcodeproj/
+ios/build/
