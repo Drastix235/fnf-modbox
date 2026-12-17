@@ -25,7 +25,8 @@
   --safe-t: env(safe-area-inset-top, 0px);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; color: var(--text); background: var(--bg);
+html { background: var(--bg); }
+html, body { margin: 0; color: var(--text);
   font: 15px/1.45 -apple-system, system-ui, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased; overscroll-behavior-y: none; }
 body { padding-bottom: calc(104px + var(--safe-b)); min-height: 100vh; }
