@@ -4,15 +4,31 @@
 
 **Site : https://drastix235.github.io/fnf-modbox/**
 
-Appli Android qui sert de catalogue et d'installateur de mods Friday Night Funkin'.
+Appli **Android et iPhone** qui sert de catalogue et d'installateur de mods Friday Night Funkin'.
 
 ## 📥 Télécharger
 
-**[Télécharger FNF-ModBox.apk (dernière version)](https://github.com/Drastix235/fnf-modbox/releases/latest/download/FNF-ModBox.apk)**
+| | Fichier | Systèmes |
+|---|---|---|
+| 🤖 **Android** | **[FNF-ModBox.apk](https://github.com/Drastix235/fnf-modbox/releases/latest/download/FNF-ModBox.apk)** | Android 8 à 17 (un seul APK pour toutes les versions) |
+| 🍎 **iPhone / iPad** | **[FNF-ModBox-iOS.ipa](https://github.com/Drastix235/fnf-modbox/releases/latest/download/FNF-ModBox-iOS.ipa)** | iOS 15 ou plus, via SideStore, AltStore ou Sideloadly |
+
+### Android
 
 1. Ouvre le fichier sur ton téléphone Android (8.0 à 17) et accepte « Installer des applis inconnues ».
 2. Dans l'appli, suis la « Mise en route » : installer le moteur Psych Engine, autoriser l'accès aux fichiers, lancer le moteur une fois.
 3. Choisis un mod, appuie sur **Installer**, puis sur **▶ Jouer**.
+
+### iPhone
+
+Apple n'accepte pas ce genre d'appli sur l'App Store : on l'installe en « sideload ».
+
+1. Installe [SideStore](https://sidestore.io) ou [AltStore](https://altstore.io) (ou [Sideloadly](https://sideloadly.io) sur PC).
+2. Installe avec cet outil l'IPA de [Psych Engine 0.7.3 iOS](https://github.com/FunkinPortingMobile/Psych-Engine-0.7.3-Mobile/releases/latest), puis `FNF-ModBox-iOS.ipa`.
+3. Lance Psych Engine une fois. Dans FNF ModBox, appuie sur **Choisir le dossier** et sélectionne *Sur mon iPhone › Psych Engine › mods*.
+4. Installe les mods puis ouvre Psych Engine pour jouer (iOS ne permet pas de le lancer depuis une autre appli).
+
+Sur iPhone, les `.zip` et les `.7z` de moins de 150 Mo sont gérés. Les `.rar` et les ports Android ne le sont pas. Avec un identifiant Apple gratuit, l'appli est à re-signer tous les 7 jours (SideStore / AltStore le font tout seuls).
 
 ## Fonctions
 
@@ -44,15 +60,26 @@ Bibliothèques dans `android/libs` (Maven Central) : commons-compress 1.21 + xz 
 
 Contrainte de compilation : pas de classes internes, anonymes ni de lambdas en Java (d8 plante avec le JDK 25) : uniquement des classes de premier niveau.
 
+### iOS
+
+`ios/` contient l'appli Swift : un `WKWebView` qui affiche la même interface (`android/assets/web`) et un pont (`ios/Resources/Bridge.js`) qui imite `window.Native`. Elle est compilée par GitHub Actions sur macOS (`.github/workflows/ios.yml`, projet généré par XcodeGen depuis `ios/project.yml`) :
+
+- IPA non signée (artefact `FNF-ModBox-iOS`) ;
+- test dans le simulateur iOS : installation réelle d'un petit mod (SaraHUD) depuis GameBanana, plus des captures (artefact `captures-simulateur`).
+
+Bibliothèques : ZIPFoundation (MIT), SWCompression 4.8.7 + BitByteData 2.0.4 (MIT, versions figées pour garder iOS 15).
+
 ## Tester l'interface sur PC
 
 ```bash
 python tools/devserver.py 8790   # http://127.0.0.1:8790, relaie l'API GameBanana
 ```
 
+Ajoute `#ios` à l'adresse pour voir la variante iPhone.
+
 ## Icône
 
-`python tools/make_icon.py` régénère l'icône adaptative (fond, premier plan, monochrome) et `docs/icon.png`.
+`python tools/make_icon.py` régénère l'icône (un micro de scène, dessin original) : icône adaptative Android (fond, premier plan, monochrome), icône iOS 1024 px et `docs/icon.png`.
 
 ## Page de téléchargement
 
@@ -63,10 +90,11 @@ python tools/devserver.py 8790   # http://127.0.0.1:8790, relaie l'API GameBanan
 - `android/src/…/Bridge.java` : ce que la page peut demander au téléphone (`window.Native`)
 - `JobManager` / `JobWorker` / `DownloadService` : file de téléchargements avec une notification de progression
 - `Extract` / `ModInstaller` : décompression sécurisée et repérage du dossier de mod
-- `android/assets/web/` : l'interface (HTML/CSS/JS)
+- `android/assets/web/` : l'interface commune Android / iPhone (HTML/CSS/JS)
+- `ios/Sources/` : `WebViewController` (pont), `JobManager` (téléchargements), `Installer` (décompression + repérage du mod), `ModStore` (dossier choisi dans Fichiers)
 
 ## Crédits
 
 - Mods : leurs auteurs sur [GameBanana](https://gamebanana.com/games/8694). L'appli ne contient aucun mod, elle les télécharge à la source.
-- Moteur : [Psych Engine](https://github.com/ShadowMario/FNF-PsychEngine) (ShadowMario), ports Android par [FunkinPortingMobile](https://github.com/FunkinPortingMobile).
-- Bibliothèques : Apache Commons Compress (Apache 2.0), XZ for Java (domaine public), junrar (licence UnRAR), SLF4J (MIT), [7-Zip-JBinding-4Android](https://github.com/omicronapps/7-Zip-JBinding-4Android) (LGPL 2.1).
+- Moteur : [Psych Engine](https://github.com/ShadowMario/FNF-PsychEngine) (ShadowMario), ports mobiles par [FunkinPortingMobile](https://github.com/FunkinPortingMobile).
+- Bibliothèques : Apache Commons Compress (Apache 2.0), XZ for Java (domaine public), junrar (licence UnRAR), SLF4J (MIT), [7-Zip-JBinding-4Android](https://github.com/omicronapps/7-Zip-JBinding-4Android) (LGPL 2.1), ZIPFoundation (MIT), SWCompression (MIT).

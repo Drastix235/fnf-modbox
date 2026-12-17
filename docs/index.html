@@ -32,6 +32,12 @@
     font-weight: 800; font-size: 19px; padding: 16px 26px; border-radius: 16px; box-shadow: 0 12px 34px rgba(255,79,180,.45);
     transition: transform .15s, box-shadow .15s; }
   .dl:hover { transform: translateY(-2px); box-shadow: 0 16px 40px rgba(255,79,180,.6); }
+  .dl.ios { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.25); box-shadow: none;
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .dl.ios:hover { background: rgba(255,255,255,.16); box-shadow: 0 12px 30px rgba(0,0,0,.3); }
+  .dls { display: flex; flex-wrap: wrap; gap: 12px; }
+  .cta .dls { justify-content: center; }
+  .os { display: inline-block; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 7px; background: rgba(255,255,255,.12); margin-left: 6px; vertical-align: middle; }
   .dl svg { width: 24px; height: 24px; }
   .meta { color: var(--muted); font-size: 14px; margin-top: 12px; }
   .meta a { color: var(--muted); }
@@ -91,12 +97,12 @@
     <div>
       <div class="logo"><img src="icon.png" alt=""><b>FNF ModBox</b></div>
       <h1>Les mods <span class="grad">Friday Night Funkin'</span> sur ton téléphone, en un clic.</h1>
-      <p class="lead">Fini de fouiller GameBanana sans savoir sur quoi cliquer. Tu choisis un mod, l'appli vérifie qu'il marche sur Android, le télécharge et l'installe tout seul dans le jeu.</p>
-      <a class="dl" id="dl" href="https://github.com/Drastix235/fnf-modbox/releases/latest/download/FNF-ModBox.apk">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M6 11l6 6 6-6M4 21h16"/></svg>
-        Télécharger l'APK
-      </a>
-      <div class="meta"><span id="ver">Version 1.1</span> · Android 8 à 17 · gratuit · <a href="https://github.com/Drastix235/fnf-modbox">code source</a></div>
+      <p class="lead">Fini de fouiller GameBanana sans savoir sur quoi cliquer. Tu choisis un mod, l'appli vérifie qu'il marche sur ton téléphone, le télécharge et l'installe tout seul dans le jeu.</p>
+      <div class="dls">
+        <a class="dl" id="dl" href="https://github.com/Drastix235/fnf-modbox/releases/latest/download/FNF-ModBox.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M6 11l6 6 6-6M4 21h16"/></svg>Android <span class="os">APK</span></a>
+        <a class="dl ios" href="#iphone"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.9-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.7zM14.1 5.6c.6-.8 1.1-1.8 1-2.9-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2.1-.5 2.7-1.3z"/></svg>iPhone <span class="os">IPA</span></a>
+      </div>
+      <div class="meta"><span id="ver">Version 1.2</span> · Android 8 à 17 · iOS 15+ · gratuit · <a href="https://github.com/Drastix235/fnf-modbox">code source</a></div>
     </div>
     <div class="phones">
       <div class="phone a"><img src="screens/catalog.jpg" alt="Catalogue des mods"></div>
@@ -114,18 +120,34 @@
       <div class="card"><div class="ic">✅</div><h3>Compatible ou pas ?</h3><p>Avant de télécharger, l'appli regarde ce qu'il y a dans chaque fichier et te dit s'il marche sur mobile.</p>
         <div class="badges"><span class="badge star">★ Recommandé</span><span class="badge ok">✅ Compatible mobile</span><span class="badge bad">❌ Jeu PC seulement</span></div></div>
       <div class="card"><div class="ic">⚡</div><h3>Installation en un bouton</h3><p>Téléchargement en arrière-plan, puis décompression (.zip, .7z, .rar) et rangement au bon endroit, même si l'auteur a mal organisé son archive.</p></div>
-      <div class="card"><div class="ic">🎮</div><h3>Le jeu inclus</h3><p>L'appli installe aussi le moteur Psych Engine pour Android, nécessaire pour jouer aux mods, puis le lance d'un bouton.</p></div>
+      <div class="card"><div class="ic">🎮</div><h3>Le jeu inclus</h3><p>Sur Android, l'appli installe aussi le moteur Psych Engine, nécessaire pour jouer aux mods, puis le lance d'un bouton.</p></div>
+      <div class="card"><div class="ic">📱</div><h3>Android et iPhone</h3><p>Une seule appli Android pour toutes les versions, d'Android 8 à Android 17, et une version iPhone qui installe les mods dans Psych Engine iOS.</p></div>
     </div>
   </section>
 
   <section>
-    <h2>Installer en 3 étapes</h2>
+    <h2>Installer en 3 étapes <span class="os">Android</span></h2>
     <p class="sub">Compte deux minutes, puis environ 400 Mo pour le moteur de jeu.</p>
     <div class="steps">
       <div class="step"><div><b>Télécharge l'APK et ouvre-le</b><span>Android te demande d'autoriser ton navigateur à installer des applis : accepte, c'est normal pour une appli hors Play Store.</span></div></div>
       <div class="step"><div><b>Suis la « Mise en route »</b><span>Dans l'appli : installer Psych Engine, autoriser l'accès aux fichiers, lancer le jeu une fois pour qu'il prépare ses dossiers.</span></div></div>
       <div class="step"><div><b>Choisis un mod et joue</b><span>Appuie sur <b style="display:inline">Installer</b> sur un mod marqué « Compatible mobile », puis sur ▶ Jouer. Le mod apparaît dans le menu Mods du jeu.</span></div></div>
     </div>
+  </section>
+
+  <section id="iphone">
+    <h2>Sur iPhone <span class="os">iOS 15+</span></h2>
+    <p class="sub">Apple n'autorise pas ces applis sur l'App Store : elles s'installent avec un outil de « sideload » gratuit, avec ton identifiant Apple.</p>
+    <div class="steps">
+      <div class="step"><div><b>Installe SideStore ou AltStore</b><span>Sur ton iPhone : <a href="https://sidestore.io">SideStore</a> ou <a href="https://altstore.io">AltStore</a>. Ou sur ton PC : <a href="https://sideloadly.io">Sideloadly</a>.</span></div></div>
+      <div class="step"><div><b>Installe Psych Engine puis FNF ModBox</b><span>Télécharge les deux fichiers .ipa et ouvre-les avec SideStore / AltStore (ou glisse-les dans Sideloadly) :<br>
+        <a href="https://github.com/FunkinPortingMobile/Psych-Engine-0.7.3-Mobile/releases/latest">Psych Engine 0.7.3 (iOS)</a> · <a href="https://github.com/Drastix235/fnf-modbox/releases/latest/download/FNF-ModBox-iOS.ipa">FNF ModBox (iOS)</a></span></div></div>
+      <div class="step"><div><b>Choisis le dossier des mods</b><span>Lance Psych Engine une fois. Dans FNF ModBox, appuie sur « Choisir le dossier » et va dans <b style="display:inline">Sur mon iPhone › Psych Engine › mods</b>. Ensuite, installe les mods comme sur Android et ouvre Psych Engine pour jouer.</span></div></div>
+    </div>
+    <div class="dls" style="margin-top:18px">
+      <a class="dl" href="https://github.com/Drastix235/fnf-modbox/releases/latest/download/FNF-ModBox-iOS.ipa"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.9-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.7zM14.1 5.6c.6-.8 1.1-1.8 1-2.9-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2.1-.5 2.7-1.3z"/></svg>Télécharger l'IPA</a>
+    </div>
+    <div class="meta">Avec un identifiant Apple gratuit, l'appli doit être re-signée tous les 7 jours (SideStore / AltStore le font tout seuls).</div>
   </section>
 
   <section>
@@ -149,17 +171,19 @@
     <details><summary>Android affiche un avertissement à l'installation</summary>
       <p>C'est normal pour une appli installée en dehors du Play Store. Le code est public sur <a href="https://github.com/Drastix235/fnf-modbox">GitHub</a>.</p></details>
     <details><summary>Ça marche sur iPhone ?</summary>
-      <p>Non : iOS ne permet pas à une appli d'installer des mods dans une autre appli.</p></details>
+      <p>Oui, depuis la version 1.2 (iOS 15 ou plus). Psych Engine iOS partage son dossier dans l'appli Fichiers : FNF ModBox y dépose les mods une fois que tu as choisi ce dossier. Sur iPhone, les mods en .zip et les petits .7z sont gérés. Les .rar et les ports Android (.apk) ne le sont pas, et l'appli te le dit avant de télécharger. Voir <a href="#iphone">l'installation sur iPhone</a>.</p></details>
+    <details><summary>Faut-il une appli différente pour Android 12, 14 ou 17 ?</summary>
+      <p>Non : un seul APK marche sur toutes les versions, d'Android 8 à Android 17. Il s'adapte tout seul à la version de ton téléphone.</p></details>
   </section>
 
   <section>
     <div class="cta">
       <h2>Prêt à jouer ?</h2>
       <p class="sub">Gratuit, sans pub, sans compte.</p>
-      <a class="dl" href="https://github.com/Drastix235/fnf-modbox/releases/latest/download/FNF-ModBox.apk">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M6 11l6 6 6-6M4 21h16"/></svg>
-        Télécharger FNF ModBox
-      </a>
+      <div class="dls">
+        <a class="dl" href="https://github.com/Drastix235/fnf-modbox/releases/latest/download/FNF-ModBox.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M6 11l6 6 6-6M4 21h16"/></svg>Android</a>
+        <a class="dl ios" href="#iphone"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.9-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.7zM14.1 5.6c.6-.8 1.1-1.8 1-2.9-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2.1-.5 2.7-1.3z"/></svg>iPhone</a>
+      </div>
       <div class="meta"><a href="https://github.com/Drastix235/fnf-modbox/releases">Toutes les versions</a></div>
     </div>
   </section>
@@ -170,7 +194,7 @@
     <span class="arrows"><i style="background:#c24b99"></i><i style="background:#00e5ff"></i><i style="background:#12fa05"></i><i style="background:#f9393f"></i></span>
     FNF ModBox est un projet de fan, sans lien avec les créateurs de Friday Night Funkin' ni avec GameBanana.
     Les mods appartiennent à leurs auteurs : pense à les liker sur <a href="https://gamebanana.com/games/8694">GameBanana</a> !
-    Moteur : <a href="https://github.com/ShadowMario/FNF-PsychEngine">Psych Engine</a> (ShadowMario), portage Android par <a href="https://github.com/FunkinPortingMobile">FunkinPortingMobile</a>.
+    Moteur : <a href="https://github.com/ShadowMario/FNF-PsychEngine">Psych Engine</a> (ShadowMario), portages mobiles par <a href="https://github.com/FunkinPortingMobile">FunkinPortingMobile</a>.
   </div>
 </footer>
 
