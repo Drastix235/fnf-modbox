@@ -8,9 +8,13 @@ packages:
   ZIPFoundation:
     url: https://github.com/weichsel/ZIPFoundation
     from: 0.9.19
+  # Versions figées : les suivantes (4.9 / 2.1) exigent iOS 17.
   SWCompression:
     url: https://github.com/tsolomko/SWCompression
-    from: 4.8.6
+    exactVersion: 4.8.7
+  BitByteData:
+    url: https://github.com/tsolomko/BitByteData
+    exactVersion: 2.0.4
 targets:
   FNFModBox:
     type: application
