@@ -145,24 +145,37 @@ public final class GameFolder {
     }
 
     private static void copyKids(Uri tree, File src, String dir, Job job) throws IOException {
+        java.util.Queue<Object[]> files = new java.util.concurrent.ConcurrentLinkedQueue<Object[]>();
+        makeDirs(tree, src, dir, files, job);
+        CopyThread[] threads = new CopyThread[3];
+        for (int i = 0; i < threads.length; i++) { threads[i] = new CopyThread(tree, files, job); threads[i].start(); }
+        Exception err = null;
+        for (CopyThread t : threads) {
+            try { t.join(); } catch (InterruptedException e) { files.clear(); err = e; }
+            if (t.error != null) err = t.error;
+        }
+        if (err != null) throw new IOException(err.getMessage(), err);
+    }
+
+    /** Crée les dossiers et liste les fichiers à copier. */
+    private static void makeDirs(Uri tree, File src, String dir, java.util.Queue<Object[]> files, Job job) throws IOException {
         File[] kids = src.listFiles();
         if (kids == null) return;
-        byte[] buf = new byte[131072];
         for (File k : kids) {
             if (job.cancelled) throw new IOException("Annulé");
             if (skip(k)) continue;
-            if (k.isDirectory()) {
-                copyKids(tree, k, create(tree, dir, Document.MIME_TYPE_DIR, k.getName()), job);
-                continue;
-            }
-            String id = create(tree, dir, "application/octet-stream", k.getName());
-            try (InputStream in = new FileInputStream(k);
-                 OutputStream out = cr().openOutputStream(DocumentsContract.buildDocumentUriUsingTree(tree, id), "w")) {
-                if (out == null) throw new IOException("Écriture impossible : " + k.getName());
-                int n;
-                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-            }
-            job.done++;
+            if (k.isDirectory()) makeDirs(tree, k, create(tree, dir, Document.MIME_TYPE_DIR, k.getName()), files, job);
+            else files.add(new Object[]{k, dir});
+        }
+    }
+
+    static void copyFile(Uri tree, File src, String dir, byte[] buf) throws IOException {
+        String id = create(tree, dir, "application/octet-stream", src.getName());
+        try (InputStream in = new FileInputStream(src);
+             OutputStream out = cr().openOutputStream(DocumentsContract.buildDocumentUriUsingTree(tree, id), "w")) {
+            if (out == null) throw new IOException("Écriture impossible : " + src.getName());
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
         }
     }
 

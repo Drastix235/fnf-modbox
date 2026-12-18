@@ -6,6 +6,8 @@ final class Job {
     var total: Int64 = 0, done: Int64 = 0
     var cancelled = false
     var task: URLSessionDownloadTask?
+    var transfer: Task<Void, Never>?
+    var segmented = false
     var progress: Progress?
 
     init(id: Int, modId: String, fileId: String, fileName: String, title: String, image: String) {
@@ -50,6 +52,7 @@ final class JobManager: NSObject, URLSessionDownloadDelegate {
         j.cancelled = true
         j.state = "cancelled"; j.message = "Annulé"
         j.task?.cancel()
+        j.transfer?.cancel()
         j.progress?.cancel()
         changed()
     }
@@ -77,14 +80,35 @@ final class JobManager: NSObject, URLSessionDownloadDelegate {
         if ext == "apk" || ext == "exe" { fail(j, "Ce fichier ne marche pas sur iPhone."); return }
         guard let url = URL(string: "https://gamebanana.com/dl/\(j.fileId)") else { fail(j, "Lien invalide"); return }
         j.state = "download"; j.message = "Téléchargement depuis GameBanana"
+        changed()
+        let dest = archiveURL(j)
+        try? FileManager.default.removeItem(at: dest)
+        j.transfer = Task { @MainActor [weak self] in
+            guard let self = self else { return }
+            do {
+                let ok = try await Segments.download(url, to: dest) { done, total in
+                    DispatchQueue.main.async { j.done = done; j.total = total; self.changed(force: false) }
+                }
+                if j.cancelled { try? FileManager.default.removeItem(at: dest); self.fail(j, "Annulé"); return }
+                j.segmented = ok
+                if ok { self.unpack(j, dest) } else { self.simpleDownload(j, url) }
+            } catch {
+                self.fail(j, "Téléchargement interrompu : \(error.localizedDescription)")
+            }
+        }
+    }
+
+    private func archiveURL(_ j: Job) -> URL { FileManager.default.temporaryDirectory.appendingPathComponent("dl-\(j.id).bin") }
+
+    /// Petit fichier, ou serveur qui n'accepte pas les morceaux : téléchargement en une fois.
+    private func simpleDownload(_ j: Job, _ url: URL) {
         let t = session.downloadTask(with: url)
         j.task = t
         t.resume()
-        changed()
     }
 
     private func finish(_ j: Job) {
-        j.task = nil; j.progress = nil
+        j.task = nil; j.progress = nil; j.transfer = nil
         if running === j { running = nil }
         changed(installed: j.state == "done")
         onFinish?(j)
@@ -109,10 +133,14 @@ final class JobManager: NSObject, URLSessionDownloadDelegate {
         guard let j = running, j.task === downloadTask else { return }
         let code = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 0
         if code != 200 { fail(j, "GameBanana a répondu \(code)"); return }
-        let dest = FileManager.default.temporaryDirectory.appendingPathComponent("dl-\(j.id).bin")
+        let dest = archiveURL(j)
         try? FileManager.default.removeItem(at: dest)
         do { try FileManager.default.moveItem(at: location, to: dest) } catch { fail(j, "Fichier introuvable après téléchargement"); return }
         j.task = nil
+        unpack(j, dest)
+    }
+
+    private func unpack(_ j: Job, _ dest: URL) {
         j.state = "extract"; j.message = "Installation…"; j.total = 100; j.done = 0
         changed()
         work.async {

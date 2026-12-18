@@ -36,7 +36,7 @@ enum Autotest {
         guard let (modId, fileId) = mod else { return }
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         JobManager.shared.onFinish = { j in
-            let txt = (j.state == "done" && toggles() ? "OK " : "ERR ") + j.message
+            let txt = (j.state == "done" && toggles() ? "OK " : "ERR ") + j.message + (j.segmented ? " [4 morceaux à la fois]" : " [en une fois]")
             try? txt.write(to: docs.appendingPathComponent("autotest.txt"), atomically: true, encoding: .utf8)
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {

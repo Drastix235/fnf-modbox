@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Compile l'APK sans Gradle : aapt2 -> javac -> d8 -> zipalign -> apksigner
 # Usage : bash build.sh [--install]
+# DEBUG=1 APK=/chemin/test.apk : version de test (inspection de la page, mesures) sans toucher à l'APK publié.
 # SDK : build-tools 37 + android.jar (API 37 = Android 17), dans C:/claude/android-sdk.
 set -euo pipefail
 cd "$(dirname "$0")"
 SDK=${SDK:-/c/claude/android-sdk}
 BT=$SDK/build-tools-37
 JAR=$SDK/platform-37/android.jar
-VERSION_CODE=${VERSION_CODE:-6}
+VERSION_CODE=${VERSION_CODE:-7}
 VERSION_NAME=${VERSION_NAME:-2.1}
 OUT=build
 
@@ -18,7 +19,7 @@ echo "== ressources"
 "$BT/aapt2.exe" compile --dir res -o "$OUT/res.zip"
 "$BT/aapt2.exe" link -I "$JAR" --manifest AndroidManifest.xml -A assets -o "$OUT/base.apk" \
   --java "$OUT/gen" --min-sdk-version 26 --target-sdk-version 37 \
-  --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" "$OUT/res.zip"
+  --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" ${DEBUG:+--debug-mode} "$OUT/res.zip"
 
 echo "== java"
 CP="$(cygpath -w "$JAR");$(for j in libs/*.jar; do printf "%s;" "$(cygpath -w "$PWD/$j")"; done)"
@@ -50,7 +51,7 @@ if [ ! -f modbox.keystore ]; then
     -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=FNF ModBox"
 fi
 "$BT/apksigner.bat" sign --ks modbox.keystore --ks-pass pass:fnfmodbox --key-pass pass:fnfmodbox \
-  --out ../FNF-ModBox.apk "$OUT/aligned.apk"
+  --out "${APK:-../FNF-ModBox.apk}" "$OUT/aligned.apk"
 echo "== OK : $(cd .. && pwd)/FNF-ModBox.apk"
 
 if [ "${1:-}" = "--install" ]; then

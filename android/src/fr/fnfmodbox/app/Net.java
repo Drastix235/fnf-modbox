@@ -90,6 +90,7 @@ public final class Net {
 
     /** Télécharge vers dest en mettant à jour la progression du job. */
     static void download(String url, File dest, Job job) throws IOException {
+        if (Segments.download(url, dest, job)) return;
         HttpURLConnection c = open(url);
         try {
             long total = c.getContentLengthLong();

@@ -14,6 +14,8 @@ const PER_PAGE = 20;
 const N = window.Native || makeDevBridge();
 const IOS = (N.platform ? N.platform() : 'android') === 'ios';
 document.documentElement.classList.add(IOS ? 'ios' : 'android');
+// Téléphone Android modeste : barres opaques au lieu du flou (le flou est l'effet le plus coûteux au défilement).
+if (!IOS && ((navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4)) document.documentElement.classList.add('lite');
 const pending = new Map();
 let cbSeq = 1;
 window.__cb = (id, ok, text) => {
@@ -29,7 +31,11 @@ function get(url) {
     const id = cbSeq++;
     pending.set(id, { resolve, reject });
     N.get(url, id);
-  }).then(t => { cache.set(url, t); return t; });
+  }).then(t => {
+    if (cache.size >= 60) cache.delete(cache.keys().next().value);
+    cache.set(url, t);
+    return t;
+  });
 }
 const getJson = url => get(url).then(t => JSON.parse(t));
 
@@ -239,6 +245,8 @@ function quickCompat(rec) {
 }
 
 function resetCatalog() {
+  state.gen = (state.gen || 0) + 1; // les réponses encore en route pour l'ancienne liste seront ignorées
+  state.loading = false;
   state.page = 0; state.done = false; state.seen = new Set();
   $('#grid').innerHTML = '<div class="skel"></div>'.repeat(6);
   $('#more').textContent = '';
@@ -246,10 +254,26 @@ function resetCatalog() {
   loadMore();
 }
 
+/** Première page gardée sur le téléphone : le catalogue s'affiche tout de suite, puis se met à jour. */
+const savedKey = () => CATS[state.src] ? `p1:${state.src}:${state.sort}` : '';
+function readSaved() { try { return JSON.parse(N.getPref(savedKey())) || null; } catch { return null; } }
+function slim(r) {
+  const i = r._aPreviewMedia?._aImages?.[0];
+  return { _idRow: r._idRow, _sModelName: r._sModelName, _sName: r._sName, _nLikeCount: r._nLikeCount, _nViewCount: r._nViewCount,
+    _aSubCategory: { _sName: r._aSubCategory?._sName }, _aRootCategory: { _sName: r._aRootCategory?._sName },
+    _aPreviewMedia: i ? { _aImages: [{ _sBaseUrl: i._sBaseUrl, _sFile: i._sFile, _sFile220: i._sFile220, _sFile530: i._sFile530 }] } : null };
+}
+function drawCards(recs, replace) {
+  const g = $('#grid'), html = recs.map((r, i) => cardHtml(r, Math.min(i, 10))).join('');
+  if (replace) g.innerHTML = html; else { g.querySelectorAll('.skel').forEach(x => x.remove()); g.insertAdjacentHTML('beforeend', html); }
+}
+
 async function loadMore() {
   if (state.loading || state.done) return;
   state.loading = true;
-  const page = state.page + 1;
+  const page = state.page + 1, gen = state.gen;
+  const saved = page === 1 && savedKey() ? readSaved() : null;
+  if (saved) drawCards(saved, true);
   if (page > 1) $('#more').innerHTML = '<div class="spinner"></div>';
   try {
     let raw, total;
@@ -265,6 +289,7 @@ async function loadMore() {
       total = d._aMetadata?._nRecordCount || 0;
       if (raw.length < PER_PAGE) state.done = true;
     }
+    if (gen !== state.gen) return;
     let recs = raw.filter(r => r._sModelName === 'Mod' && !state.seen.has(r._idRow));
     if (state.src === 'android') {
       recs = recs.filter(r => /android|mobile|apk/i.test(r._sName)).sort((a, b) => (b._nViewCount || 0) - (a._nViewCount || 0));
@@ -272,12 +297,14 @@ async function loadMore() {
     recs = recs.filter(r => !state.seen.has(r._idRow) && state.seen.add(r._idRow));
     state.page = page;
     if (page * PER_PAGE >= total || page >= 50) state.done = true;
-    $('#grid').querySelectorAll('.skel').forEach(x => x.remove());
-    $('#grid').insertAdjacentHTML('beforeend', recs.map((r, i) => cardHtml(r, Math.min(i, 10))).join(''));
+    if (page === 1 && savedKey()) { const t = JSON.stringify(recs.map(slim)); if (t !== N.getPref(savedKey())) N.setPref(savedKey(), t); }
+    // Liste gardée encore à jour : on ne redessine rien.
+    if (!saved || saved.map(r => r._idRow).join() !== recs.map(r => r._idRow).join()) drawCards(recs, !!saved);
     $('#more').textContent = state.done ? (state.seen.size ? 'Fin de la liste' : 'Aucun résultat') : '';
     // Peu de résultats après filtrage : on enchaîne la page suivante.
     if (!state.done && $('#more').getBoundingClientRect().top < innerHeight + 800) { state.loading = false; return loadMore(); }
   } catch (e) {
+    if (gen !== state.gen) return;
     $('#grid').querySelectorAll('.skel').forEach(x => x.remove());
     $('#more').innerHTML = `Impossible de charger le catalogue.<br><small>${esc(e.message)}</small><br><button class="btn" id="retry">Réessayer</button>`;
     $('#retry').onclick = () => { cache.clear(); state.loading = false; loadMore(); };
@@ -567,19 +594,32 @@ function pollJobs() {
   if (active) pollT = setTimeout(pollJobs, 700);
 }
 
+const pct = j => j.total > 0 ? Math.min(100, j.done * 100 / j.total) : 0;
+const JOB_LABEL = { queued: 'En attente', download: 'Téléchargement', extract: 'Installation', done: 'Terminé ✓', apk: 'APK prêt', error: 'Erreur', cancelled: 'Annulé' };
+const jobLabel = j => JOB_LABEL[j.state] + (j.state === 'download' && j.total > 0 ? ` · ${fmtSize(j.done)} / ${fmtSize(j.total)}` : '');
+let jobsKey = '';
 function renderJobs(js = jobs()) {
   const list = $('#jobList');
+  // Seule la progression a changé : on met à jour la barre et le texte, sans reconstruire la liste.
+  const key = js.map(j => j.id + j.state + j.message + (j.total > 0)).join('|');
+  if (js.length && key === jobsKey && list.children.length === js.length) {
+    js.forEach((j, k) => {
+      const bar = list.children[k].querySelector('.bar i');
+      if (!bar) return;
+      bar.style.transform = `scaleX(${pct(j) / 100})`;
+      list.children[k].querySelector('.grow small').textContent = jobLabel(j);
+    });
+    return;
+  }
+  jobsKey = key;
   if (!js.length) { list.innerHTML = '<div class="empty"><span class="big-ic">⬇️</span>Aucun téléchargement.<br>Choisis un mod dans le catalogue !</div>'; return; }
   list.innerHTML = js.map(j => {
-    const pct = j.total > 0 ? Math.min(100, j.done * 100 / j.total) : 0;
     const running = ['download', 'extract'].includes(j.state);
-    const sizeTxt = j.state === 'download' && j.total > 0 ? ` · ${fmtSize(j.done)} / ${fmtSize(j.total)}` : '';
-    const label = { queued: 'En attente', download: 'Téléchargement', extract: 'Installation', done: 'Terminé ✓', apk: 'APK prêt', error: 'Erreur', cancelled: 'Annulé' }[j.state];
     return `<div class="row glass" style="flex-wrap:wrap;animation:none">
       ${thumbBox(j.image)}
-      <div class="grow"><b>${esc(j.title)}</b><small class="state-${j.state}">${label}${sizeTxt}</small>
+      <div class="grow"><b>${esc(j.title)}</b><small class="state-${j.state}">${jobLabel(j)}</small>
         ${j.message && j.state !== 'queued' ? `<small>${esc(j.message)}</small>` : ''}
-        ${running || j.state === 'queued' ? `<div class="bar ${j.total > 0 ? '' : 'indet'}"><i style="width:${pct}%"></i></div>` : ''}</div>
+        ${running || j.state === 'queued' ? `<div class="bar ${j.total > 0 ? '' : 'indet'}"><i style="transform:scaleX(${pct(j) / 100})"></i></div>` : ''}</div>
       ${running || j.state === 'queued' ? `<button class="btn icon-btn" data-cancel="${j.id}" aria-label="Annuler"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>` : ''}
       ${j.state === 'apk' ? `<button class="btn ok" data-apk="${j.id}">Installer l'APK</button>` : ''}
       ${j.state === 'done' && j.kind === 'mod' ? `<button class="btn" data-play="1">▶ Jouer</button>` : ''}

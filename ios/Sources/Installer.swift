@@ -35,7 +35,7 @@ enum Installer {
                 if name.isEmpty || name.hasPrefix(".") { name = "mod-\(job.modId)" }
                 let target = mods.appendingPathComponent(name, isDirectory: true)
                 try? fm.removeItem(at: target) // mise à jour : on remplace l'ancienne version
-                try fm.copyItem(at: src, to: target)
+                try fm.moveItem(at: src, to: target) // déplacer au lieu de copier : immédiat et sans place en plus
                 let info: [String: Any] = ["modId": Int64(job.modId) ?? 0, "fileId": Int64(job.fileId) ?? 0, "title": job.title,
                                            "image": job.image, "installed": Int64(Date().timeIntervalSince1970 * 1000)]
                 if let d = try? JSONSerialization.data(withJSONObject: info) {
@@ -58,7 +58,7 @@ enum Installer {
             job.progress = p
             let obs = p.observe(\.fractionCompleted) { pr, _ in JobManager.shared.extractProgress(job, pr.fractionCompleted) }
             defer { obs.invalidate() }
-            try FileManager.default.unzipItem(at: archive, to: dir, skipCRC32: true, progress: p)
+            try FileManager.default.unzipItem(at: archive, to: dir, skipCRC32: false, progress: p)
         } else if b.count >= 6 && b[0] == 0x37 && b[1] == 0x7A && b[2] == 0xBC && b[3] == 0xAF {
             let size = (try? archive.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
             if Int64(size) > max7z { throw ModError("Archive .7z trop grosse pour l'iPhone : choisis un autre fichier du mod.") }

@@ -26,6 +26,7 @@ public final class ModInstaller {
         tmp.mkdirs();
         try {
             Extract.any(archive, tmp, job);
+            archive.delete(); // plus besoin : libère la place avant la copie
             List<File> roots = new ArrayList<File>();
             findRoots(tmp, 0, roots);
             InstallResult r = new InstallResult();

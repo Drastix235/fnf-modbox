@@ -35,7 +35,7 @@ targets:
       properties:
         CFBundleDisplayName: FNF ModBox
         CFBundleShortVersionString: "2.1"
-        CFBundleVersion: "6"
+        CFBundleVersion: "7"
         LSRequiresIPhoneOS: true
         UILaunchScreen:
           UIColorName: LaunchBackground
@@ -53,4 +53,4 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         SWIFT_VERSION: "5.0"
         MARKETING_VERSION: "2.1"
-        CURRENT_PROJECT_VERSION: "6"
+        CURRENT_PROJECT_VERSION: "7"

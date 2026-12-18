@@ -10,7 +10,7 @@ public class Job {
     String image = "";
     String state = "queued"; // queued | download | extract | done | apk | error | cancelled
     String message = "";
-    long total = -1, done = 0;
+    volatile long total = -1, done = 0;
     volatile boolean cancelled;
 
     // paramètres

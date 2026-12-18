@@ -73,7 +73,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 
 /* ---------- en-tête ---------- */
 header#top { position: sticky; top: 0; z-index: 5; padding: calc(10px + var(--safe-t)) 16px 10px;
-  background: var(--bar); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+  background: var(--bar); -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px);
   border-bottom: 1px solid transparent; transition: border-color .3s; }
 header#top.scrolled { border-bottom-color: var(--stroke); }
 .brand { font-weight: 800; font-size: 22px; letter-spacing: -.6px; display: flex; align-items: center; gap: 10px; margin: 2px 2px 10px; }
@@ -159,7 +159,7 @@ input.grow { padding: 10px 13px; border-radius: var(--r-sm); border: 0; backgrou
 .btn.big { width: 100%; padding: 14px; font-size: 16px; border-radius: 15px; margin-top: 6px; }
 
 .bar { height: 6px; background: var(--input); border-radius: 99px; overflow: hidden; margin-top: 9px; }
-.bar i { display: block; height: 100%; border-radius: 99px; width: 0; background: var(--grad); transition: width .5s var(--ease); }
+.bar i { display: block; height: 100%; width: 100%; transform: scaleX(0); transform-origin: left; background: var(--grad); transition: transform .5s linear; }
 .bar.indet i { width: 35% !important; animation: indet 1.2s var(--ease) infinite; }
 @keyframes indet { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 .state-error { color: var(--red); } .state-done { color: var(--green); } .state-apk { color: var(--yellow); }
@@ -179,7 +179,7 @@ input.grow { padding: 10px 13px; border-radius: var(--r-sm); border: 0; backgrou
 /* ---------- barre d'onglets flottante ---------- */
 nav#nav { position: fixed; left: 12px; right: 12px; bottom: calc(10px + var(--safe-b)); display: flex; z-index: 10;
   border-radius: 26px; padding: 5px; background: var(--bar); border: 1px solid var(--stroke);
-  -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: var(--shadow-lg); }
+  -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px); box-shadow: var(--shadow-lg); }
 #navPill { position: absolute; top: 5px; bottom: 5px; left: 5px; border-radius: 21px; z-index: 0; background: var(--card);
   box-shadow: 0 2px 10px rgba(30, 25, 80, .12); will-change: transform; transition: transform .45s var(--spring), width .45s var(--ease); }
 html.dark #navPill { background: rgba(255, 255, 255, .1); box-shadow: none; }
@@ -285,3 +285,8 @@ nav#nav em { position: absolute; top: 1px; right: 22%; background: var(--accent)
 .switch:checked::after { transform: translateX(20px); }
 .switch:disabled { opacity: .35; }
 .switch:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }
+
+/* Appareils modestes : pas de flou */
+html.lite { --bar: rgba(246, 247, 252, .97); }
+html.lite.dark { --bar: rgba(12, 10, 22, .97); }
+html.lite header#top, html.lite nav#nav { -webkit-backdrop-filter: none; backdrop-filter: none; }
