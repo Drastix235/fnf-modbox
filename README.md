@@ -76,7 +76,7 @@ Ajoute `#ios` à l'adresse pour voir la variante iPhone.
 
 ## Icône
 
-`python tools/make_icon.py` régénère l'icône (les lettres « FNF », dessinées dans le script) : icône adaptative Android (fond, premier plan, monochrome), icône iOS 1024 px et `docs/icon.png`.
+`python tools/make_icon.py` régénère l'icône à partir de `tools/icon-source.webp` : icône adaptative Android (fond, premier plan, monochrome), icône iOS 1024 px et `docs/icon.png`.
 
 ## Page de téléchargement
 
