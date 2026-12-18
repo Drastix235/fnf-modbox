@@ -78,9 +78,6 @@ header#top { position: sticky; top: 0; z-index: 5; padding: calc(10px + var(--sa
 header#top.scrolled { border-bottom-color: var(--stroke); }
 .brand { font-weight: 800; font-size: 22px; letter-spacing: -.6px; display: flex; align-items: center; gap: 10px; margin: 2px 2px 10px; }
 .brand > span:last-child { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.arrows { display: inline-grid; grid-template-columns: repeat(4, 8px); gap: 3px; }
-.arrows i { height: 8px; border-radius: 3px; display: block; }
-.arrows .l { background: #c24b99; } .arrows .d { background: #00e5ff; } .arrows .u { background: #12fa05; } .arrows .r { background: #f9393f; }
 .search { display: flex; align-items: center; gap: 9px; border-radius: 14px; padding: 0 13px; background: var(--input);
   border: 1px solid transparent; transition: border-color .25s, box-shadow .25s; }
 .search svg { width: 17px; height: 17px; color: var(--muted); flex: none; }
