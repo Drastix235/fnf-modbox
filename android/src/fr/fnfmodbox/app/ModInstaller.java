@@ -39,11 +39,11 @@ public final class ModInstaller {
                     r.apk = dest;
                     return r;
                 }
-                if (Util.findByExt(tmp, ".exe", 8) != null) throw new Exception("Ce fichier est un jeu PC (.exe) : il ne marche pas sur Android.");
-                throw new Exception("Ce mod n'est pas fait pour le jeu officiel (pas de " + META + ").");
+                if (Util.findByExt(tmp, ".exe", 8) != null) throw new Exception(L.t("Ce fichier est un jeu PC (.exe) : il ne marche pas sur Android.", "This file is a PC game (.exe): it doesn't work on Android."));
+                throw new Exception(L.t("Ce mod n'est pas fait pour le jeu officiel (pas de ", "This mod isn't made for the official game (no ") + META + ").");
             }
             for (File root : roots) checkVersion(root);
-            job.message = "Copie dans le jeu…";
+            job.message = L.t("Copie dans le jeu…", "Copying into the game…");
             StringBuilder names = new StringBuilder();
             for (File root : roots) {
                 String name = root.equals(tmp) || root.getName().equalsIgnoreCase("mods")
@@ -80,7 +80,7 @@ public final class ModInstaller {
         String g = game.group(1) + "." + game.group(2), m = mod.group(1) + "." + mod.group(2);
         int gn = Integer.parseInt(game.group(1)) * 1000 + Integer.parseInt(game.group(2));
         int mn = Integer.parseInt(mod.group(1)) * 1000 + Integer.parseInt(mod.group(2));
-        if (gn == 8 ? mn != 8 : mn > gn) throw new Exception("Ce mod est fait pour la version " + m + " du jeu, et tu as la " + g + " : le jeu le refuserait.");
+        if (gn == 8 ? mn != 8 : mn > gn) throw new Exception(L.t("Ce mod est fait pour la version ", "This mod is made for version ") + m + L.t(" du jeu, et tu as la ", " of the game, and you have ") + g + L.t(" : le jeu le refuserait.", ": the game would reject it."));
     }
 
     static String read(File f) throws Exception {

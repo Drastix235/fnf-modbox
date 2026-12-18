@@ -65,7 +65,7 @@ public final class JobManager {
         Job j = find(id);
         if (j == null) return;
         j.cancelled = true;
-        if ("queued".equals(j.state)) { j.state = "cancelled"; j.message = "Annulé"; }
+        if ("queued".equals(j.state)) { j.state = "cancelled"; j.message = L.t("Annulé", "Cancelled"); }
     }
 
     static synchronized void clearFinished() {

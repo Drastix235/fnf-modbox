@@ -57,7 +57,7 @@ public final class Extract {
                 for (int i = 0; i < n; i++) all[i] = i;
                 arch.extract(all, false, cb);
             } catch (SevenZipException e) {
-                if (job.cancelled) throw new IOException("Annulé");
+                if (job.cancelled) throw new IOException(L.t("Annulé", "Cancelled"));
                 throw new IOException(cb.error != null ? cb.error : "Erreur 7-Zip : " + e.getMessage());
             } finally {
                 cb.closeCurrent();
@@ -70,7 +70,7 @@ public final class Extract {
         byte[] head = new byte[8];
         try (InputStream in = new FileInputStream(archive)) {
             int n = in.read(head);
-            if (n < 4) throw new IOException("Fichier vide");
+            if (n < 4) throw new IOException(L.t("Fichier vide", "Empty file"));
         }
         if (head[0] == 'P' && head[1] == 'K') zip(archive, dest, job);
         else if (head[0] == '7' && head[1] == 'z' && (head[2] & 0xff) == 0xBC && (head[3] & 0xff) == 0xAF) {
@@ -78,18 +78,18 @@ public final class Extract {
         } else if (head[0] == 'R' && head[1] == 'a' && head[2] == 'r' && head[3] == '!') {
             if (sevenZipReady()) sevenZipNative(archive, dest, job); else rar(archive, dest, job);
         }
-        else throw new IOException("Format d'archive non reconnu");
+        else throw new IOException(L.t("Format d'archive non reconnu", "Unknown archive format"));
     }
 
     static File target(File dest, String name) throws IOException {
         String n = name.replace('\\', '/');
         while (n.startsWith("/")) n = n.substring(1);
         for (String part : n.split("/")) {
-            if (part.equals("..")) throw new IOException("Chemin dangereux dans l'archive : " + name);
+            if (part.equals("..")) throw new IOException(L.t("Chemin dangereux dans l'archive : ", "Unsafe path in the archive: ") + name);
         }
         File f = new File(dest, n);
         String root = dest.getCanonicalPath() + File.separator;
-        if (!f.getCanonicalPath().startsWith(root)) throw new IOException("Chemin dangereux dans l'archive : " + name);
+        if (!f.getCanonicalPath().startsWith(root)) throw new IOException(L.t("Chemin dangereux dans l'archive : ", "Unsafe path in the archive: ") + name);
         return f;
     }
 
@@ -99,7 +99,7 @@ public final class Extract {
             byte[] buf = new byte[65536];
             int n;
             while ((n = in.read(buf)) > 0) {
-                if (job.cancelled) throw new IOException("Annulé");
+                if (job.cancelled) throw new IOException(L.t("Annulé", "Cancelled"));
                 o.write(buf, 0, n);
             }
         }
@@ -117,7 +117,7 @@ public final class Extract {
                 job.done++;
                 File f = target(dest, en.getName());
                 if (en.isDirectory()) { f.mkdirs(); continue; }
-                if (!z.canReadEntryData(en)) throw new IOException("Compression non gérée dans ce .zip (" + en.getName() + ")");
+                if (!z.canReadEntryData(en)) throw new IOException(L.t("Compression non gérée dans ce .zip (", "Unsupported compression in this .zip (") + en.getName() + ")");
                 try (InputStream in = z.getInputStream(en)) { pipe(in, f, job); }
             }
         }
@@ -140,7 +140,7 @@ public final class Extract {
                     if (en.hasStream()) {
                         int n;
                         while ((n = z.read(buf)) > 0) {
-                            if (job.cancelled) throw new IOException("Annulé");
+                            if (job.cancelled) throw new IOException(L.t("Annulé", "Cancelled"));
                             o.write(buf, 0, n);
                         }
                     }
@@ -154,7 +154,7 @@ public final class Extract {
         try {
             a = new Archive(archive);
         } catch (UnsupportedRarV5Exception e) {
-            throw new IOException("Ce mod est en RAR5, format pas encore géré par l'appli. Essaie un autre fichier du mod s'il y en a un.");
+            throw new IOException(L.t("Ce mod est en RAR5, format pas encore géré par l'appli. Essaie un autre fichier du mod s'il y en a un.", "This mod uses RAR5, a format the app doesn't support yet. Try another file of the mod if there is one."));
         }
         try {
             List<FileHeader> hs = a.getFileHeaders();
@@ -167,7 +167,7 @@ public final class Extract {
                 if (h.isDirectory()) { f.mkdirs(); continue; }
                 f.getParentFile().mkdirs();
                 try (OutputStream o = new FileOutputStream(f)) {
-                    if (job.cancelled) throw new IOException("Annulé");
+                    if (job.cancelled) throw new IOException(L.t("Annulé", "Cancelled"));
                     a.extractFile(h, o);
                 }
             }

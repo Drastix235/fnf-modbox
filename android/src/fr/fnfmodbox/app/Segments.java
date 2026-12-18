@@ -39,9 +39,9 @@ final class Segments {
             for (Thread t : threads) {
                 try { t.join(); } catch (InterruptedException e) { s.fail(new IOException("Interrompu")); }
             }
-            if (job.cancelled) throw new IOException("Annulé");
+            if (job.cancelled) throw new IOException(L.t("Annulé", "Cancelled"));
             if (s.error != null) throw s.error;
-            if (job.done != total) throw new IOException("Téléchargement incomplet, réessaie");
+            if (job.done != total) throw new IOException(L.t("Téléchargement incomplet, réessaie", "Incomplete download, try again"));
         }
         return true;
     }

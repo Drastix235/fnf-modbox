@@ -71,10 +71,10 @@ public final class Util {
 
     static String humanError(Throwable e) {
         String m = e.getMessage();
-        if (e instanceof java.net.UnknownHostException) return "Pas de connexion Internet";
-        if (e instanceof java.net.SocketTimeoutException) return "Connexion trop lente, réessaie";
-        if (m != null && m.contains("ENOSPC")) return "Plus assez de place sur le téléphone";
-        if (e instanceof OutOfMemoryError) return "Mémoire insuffisante pour ce fichier";
+        if (e instanceof java.net.UnknownHostException) return L.t("Pas de connexion Internet", "No Internet connection");
+        if (e instanceof java.net.SocketTimeoutException) return L.t("Connexion trop lente, réessaie", "Connection too slow, try again");
+        if (m != null && m.contains("ENOSPC")) return L.t("Plus assez de place sur le téléphone", "Not enough space left on the phone");
+        if (e instanceof OutOfMemoryError) return L.t("Mémoire insuffisante pour ce fichier", "Not enough memory for this file");
         return m == null ? e.getClass().getSimpleName() : m;
     }
 

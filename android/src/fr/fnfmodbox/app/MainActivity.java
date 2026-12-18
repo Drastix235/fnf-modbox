@@ -62,7 +62,7 @@ public class MainActivity extends Activity {
         super.onActivityResult(request, result, data);
         if (request != GameFolder.REQUEST || result != RESULT_OK || data == null || data.getData() == null) return;
         String err = GameFolder.picked(data.getData());
-        callJs("toast(" + org.json.JSONObject.quote(err == null ? "Dossier du jeu connecté ✓" : err) + "); onNativeResume()");
+        callJs("toast(" + org.json.JSONObject.quote(err == null ? L.t("Dossier du jeu connecté ✓", "Game folder connected ✓") : err) + "); onNativeResume()");
         RefreshTask.start(RefreshTask.LIST, new org.json.JSONArray());
     }
 

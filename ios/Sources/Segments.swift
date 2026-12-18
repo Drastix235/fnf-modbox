@@ -56,7 +56,7 @@ enum Segments {
         while true {
             do {
                 let (d, resp) = try await s.data(for: request(url, from, to), delegate: KeepRange())
-                guard (resp as? HTTPURLResponse)?.statusCode == 206, Int64(d.count) == to - from + 1 else { throw ModError("Morceau incomplet") }
+                guard (resp as? HTTPURLResponse)?.statusCode == 206, Int64(d.count) == to - from + 1 else { throw ModError(L("Morceau incomplet", "Incomplete chunk")) }
                 return d
             } catch {
                 try Task.checkCancellation()
@@ -102,7 +102,7 @@ enum Segments {
         }
         func finish() throws {
             try file.close()
-            if done != total { throw ModError("Téléchargement incomplet, réessaie") }
+            if done != total { throw ModError(L("Téléchargement incomplet, réessaie", "Incomplete download, try again")) }
         }
         func close() { try? file.close() }
     }

@@ -130,6 +130,10 @@ public class Bridge {
         try { activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) {}
     }
 
+    /** Langue du téléphone (« fr », « en »…). */
+    @JavascriptInterface
+    public String lang() { return java.util.Locale.getDefault().getLanguage(); }
+
     @JavascriptInterface
     public String platform() { return "android"; }
 

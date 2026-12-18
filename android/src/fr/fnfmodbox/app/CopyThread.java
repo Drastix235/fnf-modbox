@@ -17,7 +17,7 @@ final class CopyThread extends Thread {
         Object[] f;
         while (error == null && (f = files.poll()) != null) {
             try {
-                if (job.cancelled) throw new java.io.IOException("Annulé");
+                if (job.cancelled) throw new java.io.IOException(L.t("Annulé", "Cancelled"));
                 GameFolder.copyFile(tree, (File) f[0], (String) f[1], buf);
                 ((File) f[0]).delete(); // libère la place au fur et à mesure
                 synchronized (job) { job.done++; }

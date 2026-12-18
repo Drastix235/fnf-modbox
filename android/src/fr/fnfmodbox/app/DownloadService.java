@@ -26,7 +26,7 @@ public class DownloadService extends Service implements Runnable {
         super.onCreate();
         instance = this;
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-        nm.createNotificationChannel(new NotificationChannel(CH, "Téléchargements", NotificationManager.IMPORTANCE_LOW));
+        nm.createNotificationChannel(new NotificationChannel(CH, L.t("Téléchargements", "Downloads"), NotificationManager.IMPORTANCE_LOW));
         PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
         wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "modbox:dl");
         wake.acquire(3 * 60 * 60 * 1000L);
@@ -51,7 +51,7 @@ public class DownloadService extends Service implements Runnable {
                 .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class),
                         PendingIntent.FLAG_IMMUTABLE));
         if (j == null) {
-            b.setContentTitle("FNF ModBox").setContentText("Préparation…").setProgress(0, 0, true);
+            b.setContentTitle("FNF ModBox").setContentText(L.t("Préparation…", "Preparing…")).setProgress(0, 0, true);
         } else {
             b.setContentTitle(j.title).setContentText(j.message);
             if (j.total > 0) b.setProgress(1000, (int) (j.done * 1000 / j.total), false);

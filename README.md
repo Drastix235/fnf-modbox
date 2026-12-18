@@ -6,7 +6,7 @@
 
 An **Android and iPhone** app that serves as a mod catalog and installer for the **official** [Friday Night Funkin'](https://play.google.com/store/apps/details?id=me.funkin.fnf) game ([iPhone](https://apps.apple.com/app/id6740428530)). You play by tapping the **arrows** directly: that's the game's default control scheme.
 
-> The app's interface is in French for now. This page gives the French button names with their English meaning.
+> The app is in English and French. It follows your phone's language (French if the phone is in French, English otherwise).
 
 ## 📥 Download
 
@@ -18,8 +18,8 @@ An **Android and iPhone** app that serves as a mod catalog and installer for the
 ### Android
 
 1. Open the file on your Android phone (8.0 to 17) and allow installing unknown apps.
-2. In the app, follow the setup guide ("Mise en route"): install Friday Night Funkin' (Play Store, free), launch it once, then tap **Connecter** (Connect) to link its folder ("Use this folder").
-3. Pick a mod, tap **Installer** (Install), then **▶ Jouer** (Play). If the game was already running, close and reopen it: it loads mods at startup.
+2. In the app, follow the setup guide ("Setup"): install Friday Night Funkin' (Play Store, free), launch it once, then tap **Connect** to link its folder ("Use this folder").
+3. Pick a mod, tap **Install**, then **▶ Play**. If the game was already running, close and reopen it: it loads mods at startup.
 
 ### iPhone
 
@@ -27,7 +27,7 @@ Apple doesn't accept this kind of app on the App Store, so you have to sideload 
 
 1. Install [SideStore](https://sidestore.io) or [AltStore](https://altstore.io) (or [Sideloadly](https://sideloadly.io) on a PC).
 2. Use that tool to install `FNF-ModBox-iOS.ipa`, and get [Friday Night Funkin'](https://apps.apple.com/app/id6740428530) from the App Store (iOS 16 or later).
-3. Launch the game once. In FNF ModBox, tap **Choisir** (Choose) and select *On My iPhone › Friday Night Funkin' › mods*.
+3. Launch the game once. In FNF ModBox, tap **Choose** and select *On My iPhone › Friday Night Funkin' › mods*.
 4. Install your mods, then open the game to play.
 
 On iPhone, `.zip` files and `.7z` files under 150 MB are supported. `.rar` files and Android ports are not. With a free Apple ID, the app has to be re-signed every 7 days (SideStore / AltStore do it automatically).
@@ -40,9 +40,9 @@ On iPhone, `.zip` files and `.7z` files under 150 MB are supported. `.rar` files
   - ❌ Made for FNF 0.x: the game would reject this mod (0.8 only accepts 0.8 mods);
   - ❌ Psych Engine mod, PC game…: not for the official game.
 
-  It highlights the best file with a "★ Recommandé" (Recommended) badge, choosing the "mobile" version when there is one.
+  It highlights the best file with a "★ Recommended" badge, choosing the "mobile" version when there is one.
 - **One-tap install**: it downloads the file from GameBanana, extracts it (`.zip`, `.7z`, `.rar` RAR4), finds the mod folder however the author organized it, then copies it into the game's `mods/` folder.
-- **Turn mods on and off**: "Mes mods" (My mods) has a switch for each mod. Turning one off sets its metadata file aside (`_polymod_meta.json` → `.off`), so the game ignores the folder: nothing is deleted.
+- **Turn mods on and off**: "My mods" has a switch for each mod. Turning one off sets its metadata file aside (`_polymod_meta.json` → `.off`), so the game ignores the folder: nothing is deleted.
 - **Game folder on Android**: `Android/data` is closed to other apps, but the game exposes its folder through a `DocumentsProvider`. You grant access once, and the app can't reach any other file on the phone.
 
 No mods are bundled with the app: everything is downloaded from the source, with credit to the authors.
@@ -69,13 +69,17 @@ Build constraint: no inner classes, anonymous classes or lambdas in Java (d8 cra
 
 Libraries: ZIPFoundation (MIT), SWCompression 4.8.7 + BitByteData 2.0.4 (MIT, versions pinned to keep iOS 15 support).
 
+## Languages
+
+Every text is written next to its translation: `L(french, english)` in `app.js` and in Swift, `L.t(french, english)` in Java. The fixed texts of `index.html` are translated by the `STATIC_EN` table in `app.js`.
+
 ## Testing the interface on a PC
 
 ```bash
 python tools/devserver.py 8790   # http://127.0.0.1:8790, proxies the GameBanana API
 ```
 
-Add `#ios` to the address to see the iPhone variant.
+Add `#ios` to the address to see the iPhone variant, and `lang=en` or `lang=fr` to pick a language (for example `#ios,lang=en`).
 
 ## Icon
 

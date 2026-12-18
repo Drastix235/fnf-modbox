@@ -13,6 +13,7 @@
   };
   window.Native = {
     platform: () => 'ios',
+    lang: () => S.lang || '',
     setTheme: (dark) => post('setTheme', { dark: !!dark }),
     appVersion: () => S.version || '',
     get: (url, id) => post('get', { url, id }),

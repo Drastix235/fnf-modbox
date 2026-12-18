@@ -40,9 +40,9 @@ public final class Net {
             if (code >= 300 && code < 400) {
                 String loc = c.getHeaderField("Location");
                 c.disconnect();
-                if (loc == null) throw new IOException("Redirection sans adresse");
+                if (loc == null) throw new IOException(L.t("Redirection sans adresse", "Redirect without an address"));
                 cur = new URL(new URL(cur), loc).toString();
-                if (!cur.startsWith("https://")) throw new IOException("Redirection non sécurisée refusée");
+                if (!cur.startsWith("https://")) throw new IOException(L.t("Redirection non sécurisée refusée", "Insecure redirect refused"));
                 continue;
             }
             if (code != (range == null ? 200 : 206)) {
@@ -51,11 +51,11 @@ public final class Net {
             }
             return c;
         }
-        throw new IOException("Trop de redirections");
+        throw new IOException(L.t("Trop de redirections", "Too many redirects"));
     }
 
     static String getText(String url) throws IOException {
-        if (!allowed(url)) throw new IOException("Adresse refusée");
+        if (!allowed(url)) throw new IOException(L.t("Adresse refusée", "Address refused"));
         HttpURLConnection c = open(url);
         try (InputStream in = c.getInputStream()) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -70,7 +70,7 @@ public final class Net {
 
     /** Morceau d'un fichier : « taille totale|contenu en base64 » (4 Mo au plus). */
     static String getRange(String url, String range) throws IOException {
-        if (!range.matches("\\d*-\\d*")) throw new IOException("Plage invalide");
+        if (!range.matches("\\d*-\\d*")) throw new IOException(L.t("Plage invalide", "Invalid range"));
         HttpURLConnection c = open(url, range);
         try (InputStream in = c.getInputStream()) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -78,7 +78,7 @@ public final class Net {
             int n;
             while ((n = in.read(buf)) > 0) {
                 out.write(buf, 0, n);
-                if (out.size() > 4 << 20) throw new IOException("Morceau trop gros");
+                if (out.size() > 4 << 20) throw new IOException(L.t("Morceau trop gros", "Chunk too big"));
             }
             String cr = String.valueOf(c.getHeaderField("Content-Range"));
             return cr.substring(cr.lastIndexOf('/') + 1) + "|"
@@ -100,12 +100,12 @@ public final class Net {
                 byte[] buf = new byte[65536];
                 int n;
                 while ((n = in.read(buf)) > 0) {
-                    if (job.cancelled) throw new IOException("Annulé");
+                    if (job.cancelled) throw new IOException(L.t("Annulé", "Cancelled"));
                     out.write(buf, 0, n);
                     job.done += n;
                 }
             }
-            if (job.total > 0 && job.done < job.total) throw new IOException("Téléchargement incomplet, réessaie");
+            if (job.total > 0 && job.done < job.total) throw new IOException(L.t("Téléchargement incomplet, réessaie", "Incomplete download, try again"));
         } finally {
             c.disconnect();
         }

@@ -54,7 +54,7 @@ public class SevenZipCallback implements IArchiveExtractCallback, ISequentialOut
 
     @Override
     public int write(byte[] data) throws SevenZipException {
-        if (job.cancelled) throw new SevenZipException("Annulé");
+        if (job.cancelled) throw new SevenZipException(L.t("Annulé", "Cancelled"));
         try {
             out.write(data);
         } catch (IOException e) {
@@ -71,8 +71,8 @@ public class SevenZipCallback implements IArchiveExtractCallback, ISequentialOut
         closeCurrent();
         if (result != ExtractOperationResult.OK) {
             error = result == ExtractOperationResult.UNSUPPORTEDMETHOD
-                    ? "Méthode de compression non gérée"
-                    : "Archive abîmée ou protégée par mot de passe (" + result + ") sur « " + current + " »";
+                    ? L.t("Méthode de compression non gérée", "Unsupported compression method")
+                    : L.t("Archive abîmée ou protégée par mot de passe (", "Archive damaged or password-protected (") + result + L.t(") sur « ", ") at “") + current + L.t(" »", "”");
             throw new SevenZipException(error);
         }
     }

@@ -28,7 +28,7 @@ final class SegmentThread extends Thread {
                     } finally {
                         c.disconnect();
                     }
-                    if (at < end && !s.stopped()) throw new IOException("Connexion coupée");
+                    if (at < end && !s.stopped()) throw new IOException(L.t("Connexion coupée", "Connection lost"));
                 } catch (IOException e) {
                     // coupure réseau : on reprend au même octet, après 1, 2, 4, 8 puis 16 s
                     if (++tries > 5) { s.fail(e); return; }

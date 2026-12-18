@@ -63,12 +63,12 @@ public final class GameFolder {
     /** Renvoie un message d'erreur, ou null si le bon dossier a été choisi. */
     static String picked(Uri uri) {
         if (!AUTH.equals(uri.getAuthority())) {
-            return "Ce n'est pas le dossier du jeu : ouvre le menu ☰ et choisis « Friday Night Funkin' ».";
+            return L.t("Ce n'est pas le dossier du jeu : ouvre le menu ☰ et choisis « Friday Night Funkin' ».", "That's not the game's folder: open the ☰ menu and choose “Friday Night Funkin'”.");
         }
         try {
             cr().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
         } catch (SecurityException e) {
-            return "Accès refusé par Android, réessaie.";
+            return L.t("Accès refusé par Android, réessaie.", "Android denied access, try again.");
         }
         prefs().edit().putString("gameTree", uri.toString()).commit();
         return null;
@@ -81,7 +81,7 @@ public final class GameFolder {
         Map<String, String[]> out = new TreeMap<String, String[]>(String.CASE_INSENSITIVE_ORDER);
         Cursor c = cr().query(DocumentsContract.buildChildDocumentsUriUsingTree(tree, id),
                 new String[]{Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE}, null, null, null);
-        if (c == null) throw new IOException("Le dossier du jeu ne répond pas");
+        if (c == null) throw new IOException(L.t("Le dossier du jeu ne répond pas", "The game's folder isn't responding"));
         try {
             int ci = c.getColumnIndexOrThrow(Document.COLUMN_DOCUMENT_ID), cn = c.getColumnIndexOrThrow(Document.COLUMN_DISPLAY_NAME),
                 cm = c.getColumnIndexOrThrow(Document.COLUMN_MIME_TYPE);
@@ -96,7 +96,7 @@ public final class GameFolder {
 
     static String create(Uri tree, String parent, String mime, String name) throws IOException {
         Uri u = DocumentsContract.createDocument(cr(), DocumentsContract.buildDocumentUriUsingTree(tree, parent), mime, name);
-        if (u == null) throw new IOException("Impossible de créer « " + name + " » dans le dossier du jeu");
+        if (u == null) throw new IOException(L.t("Impossible de créer « ", "Couldn't create “") + name + L.t(" » dans le dossier du jeu", "” in the game's folder"));
         return DocumentsContract.getDocumentId(u);
     }
 
@@ -111,7 +111,7 @@ public final class GameFolder {
 
     static void delete(Uri tree, String id) throws IOException {
         if (!DocumentsContract.deleteDocument(cr(), DocumentsContract.buildDocumentUriUsingTree(tree, id))) {
-            throw new IOException("Suppression impossible");
+            throw new IOException(L.t("Suppression impossible", "Couldn't delete"));
         }
     }
 
@@ -128,7 +128,7 @@ public final class GameFolder {
     /** Copie un dossier de mod dans mods/. En cas d'échec, rien d'incomplet ne reste dans le jeu. */
     static void install(File src, String name, Job job) throws IOException {
         Uri tree = tree();
-        if (tree == null) throw new IOException("Connecte d'abord le dossier du jeu (Réglages)");
+        if (tree == null) throw new IOException(L.t("Connecte d'abord le dossier du jeu (Réglages)", "First connect the game's folder (Settings)"));
         String mods = modsId(tree, true);
         String[] old = list(tree, mods).get(name);
         if (old != null) delete(tree, old[0]); // mise à jour : on remplace l'ancienne version
@@ -162,7 +162,7 @@ public final class GameFolder {
         File[] kids = src.listFiles();
         if (kids == null) return;
         for (File k : kids) {
-            if (job.cancelled) throw new IOException("Annulé");
+            if (job.cancelled) throw new IOException(L.t("Annulé", "Cancelled"));
             if (skip(k)) continue;
             if (k.isDirectory()) makeDirs(tree, k, create(tree, dir, Document.MIME_TYPE_DIR, k.getName()), files, job);
             else files.add(new Object[]{k, dir});
@@ -173,7 +173,7 @@ public final class GameFolder {
         String id = create(tree, dir, "application/octet-stream", src.getName());
         try (InputStream in = new FileInputStream(src);
              OutputStream out = cr().openOutputStream(DocumentsContract.buildDocumentUriUsingTree(tree, id), "w")) {
-            if (out == null) throw new IOException("Écriture impossible : " + src.getName());
+            if (out == null) throw new IOException(L.t("Écriture impossible : ", "Couldn't write: ") + src.getName());
             int n;
             while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
         }
@@ -199,7 +199,7 @@ public final class GameFolder {
         Uri tree = tree();
         String mods = tree == null ? null : modsId(tree, false);
         String[] m = mods == null ? null : list(tree, mods).get(folder);
-        if (m == null) throw new IOException("Mod introuvable : " + folder);
+        if (m == null) throw new IOException(L.t("Mod introuvable : ", "Mod not found: ") + folder);
         String fromName = on ? META_OFF : ModInstaller.META, toName = on ? ModInstaller.META : META_OFF;
         Map<String, String[]> kids = list(tree, m[0]);
         String[] from = kids.get(fromName), to = kids.get(toName);
@@ -208,13 +208,13 @@ public final class GameFolder {
         byte[] buf = new byte[8192];
         int n;
         try (InputStream in = cr().openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree, from[0]))) {
-            if (in == null) throw new IOException("Fiche du mod illisible");
+            if (in == null) throw new IOException(L.t("Fiche du mod illisible", "Unreadable mod metadata"));
             while ((n = in.read(buf)) > 0) data.write(buf, 0, n);
         }
         if (to != null) delete(tree, to[0]);
         String id = create(tree, m[0], "application/octet-stream", toName);
         try (OutputStream out = cr().openOutputStream(DocumentsContract.buildDocumentUriUsingTree(tree, id), "w")) {
-            if (out == null) throw new IOException("Écriture impossible dans le dossier du jeu");
+            if (out == null) throw new IOException(L.t("Écriture impossible dans le dossier du jeu", "Couldn't write to the game's folder"));
             data.writeTo(out);
         }
         delete(tree, from[0]);

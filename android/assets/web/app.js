@@ -12,6 +12,10 @@ const PER_PAGE = 20;
 
 /* ---------- pont natif (ou faux pont pour tester dans un navigateur PC) ---------- */
 const N = window.Native || makeDevBridge();
+/* Langue : français si le téléphone est en français, anglais sinon. L(français, anglais) choisit le texte. */
+const EN = !/^fr/i.test((N.lang && N.lang()) || navigator.language || 'en');
+const L = (fr, en) => EN ? en : fr;
+const LOCALE = !EN ? 'fr-FR' : /^en/i.test(navigator.language) ? navigator.language : 'en-US';
 const IOS = (N.platform ? N.platform() : 'android') === 'ios';
 document.documentElement.classList.add(IOS ? 'ios' : 'android');
 // Téléphone Android modeste : barres opaques au lieu du flou (le flou est l'effet le plus coûteux au défilement).
@@ -62,6 +66,7 @@ function makeDevBridge() {
     getRange(fileId, range, id) {
       fetch('/range?id=' + fileId + '&r=' + range).then(r => r.text().then(t => __cb(id, r.ok, t))).catch(e => __cb(id, false, String(e)));
     },
+    lang: () => (location.hash.includes('lang=en') ? 'en' : location.hash.includes('lang=fr') ? 'fr' : ''),
     platform: () => (location.hash.includes('ios') ? 'ios' : 'android'),
     hasStorage: () => !location.hash.includes('setup'), requestStorage() {}, canInstallApks: () => true, requestApkInstall() {},
     engines: () => JSON.stringify([{ id: 'funkin', label: GAME, version: location.hash.includes('setup') ? '' : '0.8.8', installed: !location.hash.includes('setup'), ready: true, mods: GAME + ' › mods' }]),
@@ -76,6 +81,52 @@ function makeDevBridge() {
   };
 }
 
+/* ---------- textes fixes de index.html (écrits en français) ---------- */
+const STATIC_EN = {
+  "Recherche": "Search results",
+  "Partout sur GameBanana": "All of GameBanana",
+  "Tous les mods": "All mods",
+  "Gros mods (ports)": "Big mods (ports)",
+  "Ports Android": "Android ports",
+  "Populaires": "Popular",
+  "Mieux notés": "Top rated",
+  "Nouveautés": "New",
+  "Mes mods": "My mods",
+  "▶ Jouer": "▶ Play",
+  "Téléchargements": "Downloads",
+  "Effacer": "Clear",
+  "Réglages": "Settings",
+  "Apparence": "Appearance",
+  "☀️ Clair": "☀️ Light",
+  "🌙 Sombre": "🌙 Dark",
+  "Le jeu": "The game",
+  "Les mods se lancent dans le jeu officiel. Tu joues en appuyant directement sur les": "Mods run in the official game. You play by tapping the",
+  "flèches": "arrows",
+  "à l'écran : c'est son réglage de base, rien à configurer.": "on the screen: that's its default control scheme, nothing to set up.",
+  "Autorisations": "Permissions",
+  "Dossier du jeu": "Game folder",
+  "Installer des applis": "Install apps",
+  "Seulement pour les ports Android (.apk).": "Only for Android ports (.apk).",
+  "À propos": "About",
+  "Les mods viennent de": "Mods come from",
+  "et appartiennent à leurs auteurs : l'appli les télécharge à la source, sans rien modifier. Pense à liker les mods qui te plaisent ! Friday Night Funkin' est un jeu de The Funkin' Crew ; FNF ModBox n'est pas une appli officielle.": "and belong to their authors: the app downloads them from the source without changing anything. Remember to like the mods you enjoy! Friday Night Funkin' is a game by The Funkin' Crew; FNF ModBox is not an official app.",
+  "Catalogue": "Catalog",
+  "Téléch.": "Downloads",
+  "Rechercher un mod (Hex, Tricky, Sonic…)": "Search for a mod (Hex, Tricky, Sonic…)",
+  "Fermer": "Close"
+};
+/** Traduit les textes et attributs d'une page écrite en français. */
+function translateStatic(dict) {
+  document.documentElement.lang = 'en';
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) {
+    const en = dict[n.data.trim().replace(/\s+/g, ' ')];
+    if (en) n.data = n.data.replace(/\S[\s\S]*\S|\S/, () => en);
+  }
+  for (const a of ['placeholder', 'title', 'aria-label']) document.querySelectorAll(`[${a}]`).forEach(e => { const en = dict[e.getAttribute(a)]; if (en) e.setAttribute(a, en); });
+}
+if (EN) translateStatic(STATIC_EN);
+
 /* ---------- petits outils ---------- */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -87,11 +138,11 @@ function fmtNum(n) {
 }
 function fmtSize(b) {
   b = +b || 0;
-  if (b >= 1e9) return (b / 1e9).toFixed(2) + ' Go';
-  if (b >= 1e6) return Math.round(b / 1e6) + ' Mo';
-  return Math.max(1, Math.round(b / 1e3)) + ' Ko';
+  if (b >= 1e9) return (b / 1e9).toFixed(2) + L(' Go', ' GB');
+  if (b >= 1e6) return Math.round(b / 1e6) + L(' Mo', ' MB');
+  return Math.max(1, Math.round(b / 1e3)) + L(' Ko', ' kB');
 }
-function fmtDate(ts) { return ts ? new Date(ts * 1000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; }
+function fmtDate(ts) { return ts ? new Date(ts * 1000).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' }) : ''; }
 let toastT;
 function toast(msg) {
   const t = $('#toast');
@@ -196,17 +247,17 @@ function renderSetup() {
   const g = game(), storage = N.hasStorage(), launched = storage || N.getPref('launched') === '1';
   const did = () => { N.setPref('launched', '1'); renderSetup(); };
   const steps = IOS ? [
-    { done: storage || N.getPref('storeOpened') === '1', t: 'Installer ' + GAME, s: "Le jeu officiel, gratuit sur l'App Store.", btn: 'App Store', act: openStore },
-    { done: launched, t: 'Lancer le jeu une fois', s: 'Il crée son dossier « mods » au premier démarrage.', btn: "C'est fait", act: did },
-    { done: storage, t: 'Choisir le dossier des mods', s: `Dans Fichiers : Sur mon iPhone › ${GAME} › mods.`, btn: 'Choisir', act: () => N.requestStorage() },
+    { done: storage || N.getPref('storeOpened') === '1', t: L('Installer ', 'Install ') + GAME, s: L("Le jeu officiel, gratuit sur l'App Store.", "The official game, free on the App Store."), btn: 'App Store', act: openStore },
+    { done: launched, t: L('Lancer le jeu une fois', "Launch the game once"), s: L('Il crée son dossier « mods » au premier démarrage.', "It creates its “mods” folder on first launch."), btn: L("C'est fait", "Done"), act: did },
+    { done: storage, t: L('Choisir le dossier des mods', "Choose the mods folder"), s: L(`Dans Fichiers : Sur mon iPhone › ${GAME} › mods.`, `In Files: On My iPhone › ${GAME} › mods.`), btn: L('Choisir', "Choose"), act: () => N.requestStorage() },
   ] : [
-    { done: g.installed, t: 'Installer ' + GAME, s: 'Le jeu officiel, gratuit sur le Play Store.', btn: 'Play Store', act: openStore },
-    { done: g.installed && launched, t: 'Lancer le jeu une fois', s: 'Il prépare ses dossiers au premier démarrage.', btn: 'Lancer', act: () => { if (!launch()) toast("Installe d'abord le jeu"); } },
-    { done: storage, t: 'Connecter le dossier du jeu', s: 'Dans la fenêtre qui s\'ouvre, appuie sur « Utiliser ce dossier ».', btn: 'Connecter', act: connect },
+    { done: g.installed, t: L('Installer ', 'Install ') + GAME, s: L('Le jeu officiel, gratuit sur le Play Store.', "The official game, free on the Play Store."), btn: 'Play Store', act: openStore },
+    { done: g.installed && launched, t: L('Lancer le jeu une fois', "Launch the game once"), s: L('Il prépare ses dossiers au premier démarrage.', "It sets up its folders on first launch."), btn: L('Lancer', "Launch"), act: () => { if (!launch()) toast(L("Installe d'abord le jeu", "Install the game first")); } },
+    { done: storage, t: L('Connecter le dossier du jeu', "Connect the game's folder"), s: L('Dans la fenêtre qui s\'ouvre, appuie sur « Utiliser ce dossier ».', "In the window that opens, tap “Use this folder”."), btn: L('Connecter', "Connect"), act: connect },
   ];
   const box = $('#setup');
   if (steps.every(s => s.done)) { box.innerHTML = ''; return; }
-  box.innerHTML = `<div class="setup"><h3>Mise en route (une seule fois)</h3>${steps.map((s, i) => `
+  box.innerHTML = `<div class="setup"><h3>${L("Mise en route (une seule fois)", "Setup (just once)")}</h3>${steps.map((s, i) => `
     <div class="step ${s.done ? 'done' : ''}"><span class="n">${s.done ? '✓' : i + 1}</span>
       <div class="grow"><b>${esc(s.t)}</b><small>${esc(s.s)}</small></div>
       ${s.done ? '' : `<button class="btn primary" data-step="${i}">${s.btn}</button>`}</div>`).join('')}</div>`;
@@ -214,7 +265,7 @@ function renderSetup() {
 }
 
 function connect() {
-  if (!IOS && !game().installed) { toast("Installe d'abord " + GAME + ' (Play Store)'); return; }
+  if (!IOS && !game().installed) { toast(L("Installe d'abord ", 'First install ') + GAME + ' (Play Store)'); return; }
   N.requestStorage();
 }
 
@@ -239,9 +290,9 @@ function quickCompat(rec) {
   if (/psych/i.test(sub)) return ['bad', 'Psych'];
   if (/codename/i.test(sub)) return ['bad', 'Codename'];
   if (/executable/i.test(sub)) return ['bad', 'PC'];
-  if (CATS[state.src] || state.src === 'search' || /base/i.test(sub)) return ['ok', 'Jeu officiel'];
-  if (/legacy/i.test(sub)) return ['warn', 'Ancien'];
-  return ['warn', 'À vérifier'];
+  if (CATS[state.src] || state.src === 'search' || /base/i.test(sub)) return ['ok', L('Jeu officiel', "Official game")];
+  if (/legacy/i.test(sub)) return ['warn', L('Ancien', "Legacy")];
+  return ['warn', L('À vérifier', "To check")];
 }
 
 function resetCatalog() {
@@ -300,13 +351,13 @@ async function loadMore() {
     if (page === 1 && savedKey()) { const t = JSON.stringify(recs.map(slim)); if (t !== N.getPref(savedKey())) N.setPref(savedKey(), t); }
     // Liste gardée encore à jour : on ne redessine rien.
     if (!saved || saved.map(r => r._idRow).join() !== recs.map(r => r._idRow).join()) drawCards(recs, !!saved);
-    $('#more').textContent = state.done ? (state.seen.size ? 'Fin de la liste' : 'Aucun résultat') : '';
+    $('#more').textContent = state.done ? (state.seen.size ? L('Fin de la liste', "End of the list") : L('Aucun résultat', "No results")) : '';
     // Peu de résultats après filtrage : on enchaîne la page suivante.
     if (!state.done && $('#more').getBoundingClientRect().top < innerHeight + 800) { state.loading = false; return loadMore(); }
   } catch (e) {
     if (gen !== state.gen) return;
     $('#grid').querySelectorAll('.skel').forEach(x => x.remove());
-    $('#more').innerHTML = `Impossible de charger le catalogue.<br><small>${esc(e.message)}</small><br><button class="btn" id="retry">Réessayer</button>`;
+    $('#more').innerHTML = `${L("Impossible de charger le catalogue.", "Couldn't load the catalog.")}<br><small>${esc(e.message)}</small><br><button class="btn" id="retry">${L("Réessayer", "Retry")}</button>`;
     $('#retry').onclick = () => { cache.clear(); state.loading = false; loadMore(); };
   }
   state.loading = false;
@@ -314,7 +365,7 @@ async function loadMore() {
 
 function cardHtml(r, i = 0) {
   const [lvl, lab] = quickCompat(r);
-  const inst = state.installedIds.has(r._idRow) ? '<span class="inst">Installé</span>' : '';
+  const inst = state.installedIds.has(r._idRow) ? `<span class="inst">${L('Installé', 'Installed')}</span>` : '';
   const likes = r._nLikeCount ? `♥ ${fmtNum(r._nLikeCount)} · ` : '';
   return `<div class="card" data-id="${r._idRow}" style="--i:${i}">
     <div class="img">${imgTag(thumb(r, 530))}<span class="tag ${lvl}">${esc(lab)}</span>${inst}</div>
@@ -348,7 +399,7 @@ $('#searchForm').onsubmit = e => {
   if (!q) { sb.hidden = sa.hidden = true; document.querySelector('[data-src=base]').click(); return; }
   state.query = q;
   sb.hidden = sa.hidden = false;
-  sb.textContent = '« ' + q + ' » pour le jeu officiel';
+  sb.textContent = L(`« ${q} » pour le jeu officiel`, `“${q}” for the official game`);
   sb.click();
 };
 
@@ -410,30 +461,30 @@ function verdict(file, list, api) {
   const name = file._sFile.toLowerCase();
   const ext = name.split('.').pop();
   if (IOS) {
-    if (ext === 'apk') return { lvl: 'bad', label: '❌ Appli Android', how: "C'est un .apk : ça ne marche que sur Android.", score: 0 };
-    if (ext === 'rar') return { lvl: 'bad', label: '❌ Archive RAR', how: "Les .rar ne sont pas encore gérés sur iPhone : cherche un autre fichier .zip du mod.", score: 0 };
-    if (ext === '7z' && file._nFilesize > 150e6) return { lvl: 'bad', label: '❌ .7z trop gros', how: "Sur iPhone, les .7z de plus de 150 Mo ne peuvent pas être ouverts.", score: 0 };
+    if (ext === 'apk') return { lvl: 'bad', label: L('❌ Appli Android', "❌ Android app"), how: L("C'est un .apk : ça ne marche que sur Android.", "It's an .apk: it only works on Android."), score: 0 };
+    if (ext === 'rar') return { lvl: 'bad', label: L('❌ Archive RAR', "❌ RAR archive"), how: L("Les .rar ne sont pas encore gérés sur iPhone : cherche un autre fichier .zip du mod.", ".rar files aren't supported on iPhone yet: look for a .zip file of the mod."), score: 0 };
+    if (ext === '7z' && file._nFilesize > 150e6) return { lvl: 'bad', label: L('❌ .7z trop gros', "❌ .7z too big"), how: L("Sur iPhone, les .7z de plus de 150 Mo ne peuvent pas être ouverts.", "On iPhone, .7z files over 150 MB can't be opened."), score: 0 };
   }
-  if (ext === 'apk') return { lvl: 'ok', label: '✅ APK Android', how: "S'installe comme une appli normale, à part du jeu officiel.", score: 60 };
-  if (ext === 'exe') return { lvl: 'bad', label: '❌ Jeu PC (.exe)', how: 'Ne marche pas sur téléphone.', score: 0 };
-  if (!['zip', '7z', 'rar'].includes(ext)) return { lvl: 'bad', label: '❌ Format .' + ext, how: "L'appli ne sait pas ouvrir ce type de fichier.", score: 0 };
-  if (list == null) return { lvl: 'warn', label: '⚠ Contenu inconnu', how: "GameBanana n'a pas encore analysé ce fichier.", score: 30 };
+  if (ext === 'apk') return { lvl: 'ok', label: L('✅ APK Android', "✅ Android APK"), how: L("S'installe comme une appli normale, à part du jeu officiel.", "Installs like a normal app, separate from the official game."), score: 60 };
+  if (ext === 'exe') return { lvl: 'bad', label: L('❌ Jeu PC (.exe)', "❌ PC game (.exe)"), how: L('Ne marche pas sur téléphone.', "Doesn't work on phones."), score: 0 };
+  if (!['zip', '7z', 'rar'].includes(ext)) return { lvl: 'bad', label: L('❌ Format .', '❌ Format: .') + ext, how: L("L'appli ne sait pas ouvrir ce type de fichier.", "The app can't open this type of file."), score: 0 };
+  if (list == null) return { lvl: 'warn', label: L('⚠ Contenu inconnu', "⚠ Unknown contents"), how: L("GameBanana n'a pas encore analysé ce fichier.", "GameBanana hasn't analyzed this file yet."), score: 30 };
   const a = analyzeList(list);
   if (a.roots.length) {
-    if (api && !versionOk(api)) return { lvl: IOS ? 'warn' : 'bad', label: `${IOS ? '⚠' : '❌'} Fait pour FNF ${api}`, how: `Le jeu mobile est en ${gameMinor()} : il refuserait ce mod.`, score: 10 };
+    if (api && !versionOk(api)) return { lvl: IOS ? 'warn' : 'bad', label: `${IOS ? '⚠' : '❌'} ${L('Fait pour FNF', 'Made for FNF')} ${api}`, how: L(`Le jeu mobile est en ${gameMinor()} : il refuserait ce mod.`, `The mobile game is version ${gameMinor()}: it would reject this mod.`), score: 10 };
     const t = name + ' ' + (file._sDescription || '').toLowerCase();
     // L'auteur précise parfois une version plus récente que celle écrite dans le mod (« only works on 0.9 »).
     const newer = (t.match(/\b0\.\d{1,2}\b/g) || []).find(v => v.split('.')[1] * 1 > gameMinor().split('.')[1] * 1 && /only|preview|seulement/.test(t));
-    if (newer && gameMinor().startsWith('0.')) return { lvl: 'warn', label: `⚠ Prévu pour FNF ${newer}`, how: `D'après l'auteur, il faut la ${newer} ; le jeu mobile est en ${gameMinor()}.`, score: 35 };
+    if (newer && gameMinor().startsWith('0.')) return { lvl: 'warn', label: L(`⚠ Prévu pour FNF ${newer}`, `⚠ Meant for FNF ${newer}`), how: L(`D'après l'auteur, il faut la ${newer} ; le jeu mobile est en ${gameMinor()}.`, `The author says it needs ${newer}; the mobile game is ${gameMinor()}.`), score: 35 };
     const mobile = /mobile|android|\bios\b|phone/.test(t) && !/no mobile|not mobile/.test(t), pc = /(^|[^a-z])(pc|desktop|windows)([^a-z]|$)/.test(t);
     const score = 80 + (mobile ? 15 : 0) - (pc && !mobile ? 15 : 0) - (a.hasExe ? 20 : 0);
-    return { lvl: 'ok', label: mobile ? '✅ Version mobile' : '✅ Compatible', how: (api ? `Fait pour FNF ${api}.` : 'Mod du jeu officiel.') + (a.roots.length > 1 ? ` Contient ${a.roots.length} mods.` : '') + (pc && !mobile ? ' Version PC : peut être lourde pour un téléphone.' : a.hasExe ? ' Contient aussi le jeu PC : préfère un fichier plus léger.' : ''), score };
+    return { lvl: 'ok', label: mobile ? L('✅ Version mobile', "✅ Mobile version") : '✅ Compatible', how: (api ? L(`Fait pour FNF ${api}.`, `Made for FNF ${api}.`) : L('Mod du jeu officiel.', "Mod for the official game.")) + (a.roots.length > 1 ? L(` Contient ${a.roots.length} mods.`, ` Contains ${a.roots.length} mods.`) : '') + (pc && !mobile ? L(' Version PC : peut être lourde pour un téléphone.', " PC version: may be heavy for a phone.") : a.hasExe ? L(' Contient aussi le jeu PC : préfère un fichier plus léger.', " Also contains the PC game: prefer a lighter file.") : ''), score };
   }
-  if (a.hasApk && IOS) return { lvl: 'bad', label: '❌ Port Android', how: "L'archive contient un .apk : réservé à Android.", score: 0 };
-  if (a.hasApk) return { lvl: 'ok', label: '✅ Port Android (APK)', how: "L'archive contient un APK : il sera installé comme une appli.", score: 60 };
-  if (a.hasExe) return { lvl: 'bad', label: '❌ Jeu PC seulement', how: 'Cette archive est un jeu Windows complet (.exe), sans dossier de mod utilisable sur mobile.', score: 0 };
-  if (a.psych) return { lvl: 'bad', label: '❌ Mod Psych Engine', how: 'Fait pour Psych Engine, pas pour le jeu officiel.', score: 2 };
-  return { lvl: 'bad', label: '❌ Pas un mod du jeu officiel', how: `Il manque la fiche du mod (${META}) dans l'archive.`, score: 1 };
+  if (a.hasApk && IOS) return { lvl: 'bad', label: L('❌ Port Android', "❌ Android port"), how: L("L'archive contient un .apk : réservé à Android.", "The archive contains an .apk: Android only."), score: 0 };
+  if (a.hasApk) return { lvl: 'ok', label: L('✅ Port Android (APK)', "✅ Android port (APK)"), how: L("L'archive contient un APK : il sera installé comme une appli.", "The archive contains an APK: it will be installed as an app."), score: 60 };
+  if (a.hasExe) return { lvl: 'bad', label: L('❌ Jeu PC seulement', "❌ PC game only"), how: L('Cette archive est un jeu Windows complet (.exe), sans dossier de mod utilisable sur mobile.', "This archive is a full Windows game (.exe), with no mod folder usable on mobile."), score: 0 };
+  if (a.psych) return { lvl: 'bad', label: L('❌ Mod Psych Engine', "❌ Psych Engine mod"), how: L('Fait pour Psych Engine, pas pour le jeu officiel.', "Made for Psych Engine, not for the official game."), score: 2 };
+  return { lvl: 'bad', label: L('❌ Pas un mod du jeu officiel', "❌ Not an official game mod"), how: L(`Il manque la fiche du mod (${META}) dans l'archive.`, `The mod's metadata file (${META}) is missing from the archive.`), score: 1 };
 }
 
 /* ---------- fiche d'un mod ---------- */
@@ -449,7 +500,7 @@ function showSheet() {
 let sheetT;
 async function openMod(id) {
   showSheet();
-  $('#sheetTitle').textContent = 'Chargement…';
+  $('#sheetTitle').textContent = L('Chargement…', "Loading…");
   $('#sheetBody').innerHTML = '<div class="spinner"></div>';
   try { history.pushState({ sheet: id }, ''); } catch {}
   try {
@@ -457,7 +508,7 @@ async function openMod(id) {
     sheetMod = m;
     renderSheet(m);
   } catch (e) {
-    $('#sheetBody').innerHTML = `<div class="empty">Impossible d'ouvrir ce mod.<br><small>${esc(e.message)}</small></div>`;
+    $('#sheetBody').innerHTML = `<div class="empty">${L("Impossible d'ouvrir ce mod.", "Couldn't open this mod.")}<br><small>${esc(e.message)}</small></div>`;
   }
 }
 function closeSheet() {
@@ -497,16 +548,16 @@ function renderSheet(m) {
   $('#sheetBody').innerHTML = `
     ${images.length ? `<div class="gallery">${images.map(u => imgTag(u)).join('')}</div>` : ''}
     <div class="title">${esc(m._sName)}</div>
-    <div class="by">par ${esc(m._aSubmitter?._sName || '?')} · ${esc(m._aCategory?._sName || '')}${m._sVersion ? ' · v' + esc(m._sVersion) : ''}</div>
-    <div class="kpis"><div><b>${fmtNum(m._nLikeCount)}</b>likes</div><div><b>${fmtNum(m._nDownloadCount)}</b>téléchargements</div><div><b>${fmtDate(m._tsDateUpdated || m._tsDateAdded)}</b>mise à jour</div></div>
-    ${m._bIsObsolete ? '<div class="note warn">L\'auteur a marqué ce mod comme obsolète.</div>' : ''}
-    ${!IOS && !g.installed ? `<div class="note warn">${GAME} n'est pas encore installé : fais la mise en route dans le catalogue.</div>` : ''}
-    <h2>Fichiers</h2>
-    <div id="files">${files.length ? files.map(fileHtml).join('') : '<div class="empty">Ce mod n\'a pas de fichier téléchargeable.</div>'}</div>
-    ${text ? `<h2>Description</h2><div class="desc" id="desc">${esc(text)}</div><button class="linkbtn" id="descMore">Lire la suite</button>` : ''}
-    <p class="hint">Tout le crédit revient aux auteurs du mod. <a href="${esc(m._sProfileUrl)}">Voir sur GameBanana</a></p>`;
+    <div class="by">${L('par', 'by')} ${esc(m._aSubmitter?._sName || '?')} · ${esc(m._aCategory?._sName || '')}${m._sVersion ? ' · v' + esc(m._sVersion) : ''}</div>
+    <div class="kpis"><div><b>${fmtNum(m._nLikeCount)}</b>likes</div><div><b>${fmtNum(m._nDownloadCount)}</b>${L('téléchargements', 'downloads')}</div><div><b>${fmtDate(m._tsDateUpdated || m._tsDateAdded)}</b>${L('mise à jour', 'updated')}</div></div>
+    ${m._bIsObsolete ? `<div class="note warn">${L("L'auteur a marqué ce mod comme obsolète.", "The author marked this mod as obsolete.")}</div>` : ''}
+    ${!IOS && !g.installed ? `<div class="note warn">${GAME} ${L("n'est pas encore installé : fais la mise en route dans le catalogue.", 'is not installed yet: follow the setup steps in the catalog.')}</div>` : ''}
+    <h2>${L("Fichiers", "Files")}</h2>
+    <div id="files">${files.length ? files.map(fileHtml).join('') : `<div class="empty">${L("Ce mod n'a pas de fichier téléchargeable.", "This mod has no downloadable file.")}</div>`}</div>
+    ${text ? `<h2>Description</h2><div class="desc" id="desc">${esc(text)}</div><button class="linkbtn" id="descMore">${L("Lire la suite", "Read more")}</button>` : ''}
+    <p class="hint">${L("Tout le crédit revient aux auteurs du mod.", "All credit goes to the mod's authors.")} <a href="${esc(m._sProfileUrl)}">${L("Voir sur GameBanana", "View on GameBanana")}</a></p>`;
   const dm = $('#descMore');
-  if (dm) dm.onclick = () => { $('#desc').classList.toggle('open'); dm.textContent = $('#desc').classList.contains('open') ? 'Réduire' : 'Lire la suite'; };
+  if (dm) dm.onclick = () => { $('#desc').classList.toggle('open'); dm.textContent = $('#desc').classList.contains('open') ? L('Réduire', "Show less") : L('Lire la suite', "Read more"); };
   $('#files').onclick = ev => {
     const b = ev.target.closest('[data-install]');
     if (b) installFile(+b.dataset.install, b);
@@ -518,9 +569,9 @@ function fileHtml(f) {
   return `<div class="file" id="f${f._idRow}">
     <div class="fname">${esc(f._sFile)}</div>
     ${f._sDescription ? `<div class="fdesc">${esc(f._sDescription)}</div>` : ''}
-    <small>${fmtSize(f._nFilesize)} · ${fmtDate(f._tsDateAdded)} · ${fmtNum(f._nDownloadCount)} téléchargements</small>
-    <div class="v"><span class="badge wait">Analyse…</span></div>
-    <button class="btn big" data-install="${f._idRow}" disabled>Installer</button></div>`;
+    <small>${fmtSize(f._nFilesize)} · ${fmtDate(f._tsDateAdded)} · ${fmtNum(f._nDownloadCount)} ${L('téléchargements', 'downloads')}</small>
+    <div class="v"><span class="badge wait">${L("Analyse…", "Checking…")}</span></div>
+    <button class="btn big" data-install="${f._idRow}" disabled>${L("Installer", "Install")}</button></div>`;
 }
 
 async function analyzeFiles(m, files) {
@@ -544,14 +595,14 @@ async function analyzeFiles(m, files) {
     if (!el) continue;
     const isBest = !!best && best.f === f;
     el.classList.toggle('best', isBest);
-    el.querySelector('.v').innerHTML = `${isBest ? '<span class="badge star">★ Recommandé</span>' : ''}<span class="badge ${v.lvl}">${esc(v.label)}</span><small>${esc(v.how)}</small>`;
+    el.querySelector('.v').innerHTML = `${isBest ? `<span class="badge star">${L('★ Recommandé', '★ Recommended')}</span>` : ''}<span class="badge ${v.lvl}">${esc(v.label)}</span><small>${esc(v.how)}</small>`;
     const b = el.querySelector('button');
     b.disabled = v.lvl === 'bad';
     b.className = 'btn big ' + (isBest ? 'primary' : '');
-    b.textContent = v.lvl === 'bad' ? 'Pas compatible' : (f._sFile.toLowerCase().endsWith('.apk') ? "Télécharger l'APK" : 'Installer');
+    b.textContent = v.lvl === 'bad' ? L('Pas compatible', "Not compatible") : (f._sFile.toLowerCase().endsWith('.apk') ? L("Télécharger l'APK", "Download the APK") : L('Installer', "Install"));
   }
   if (!results.some(r => r.v.lvl !== 'bad') && results.length) {
-    $('#files').insertAdjacentHTML('afterbegin', `<div class="note bad">Aucun fichier de ce mod ne marche sur ${IOS ? 'iPhone' : 'Android'}. Cherche un « V-Slice Port » du même mod dans le catalogue.</div>`);
+    $('#files').insertAdjacentHTML('afterbegin', `<div class="note bad">${L(`Aucun fichier de ce mod ne marche sur ${IOS ? 'iPhone' : 'Android'}. Cherche un « V-Slice Port » du même mod dans le catalogue.`, `None of this mod's files work on ${IOS ? 'iPhone' : 'Android'}. Look for a “V-Slice Port” of the same mod in the catalog.`)}</div>`);
   }
 }
 
@@ -561,19 +612,19 @@ function installFile(fileId, btn) {
   if (!f) return;
   const apk = f._sFile.toLowerCase().endsWith('.apk');
   if (!apk && !N.hasStorage()) {
-    toast(IOS ? "Choisis d'abord le dossier des mods du jeu" : "Connecte d'abord le dossier du jeu");
+    toast(IOS ? L("Choisis d'abord le dossier des mods du jeu", "First choose the game's mods folder") : L("Connecte d'abord le dossier du jeu", "First connect the game's folder"));
     connect();
     return;
   }
   const free = +N.freeSpace();
   if (free && free < f._nFilesize * 3) {
-    if (!confirm(`Il reste ${fmtSize(free)} libres et ce mod pèse ${fmtSize(f._nFilesize)} compressé. Continuer quand même ?`)) return;
+    if (!confirm(L(`Il reste ${fmtSize(free)} libres et ce mod pèse ${fmtSize(f._nFilesize)} compressé. Continuer quand même ?`, `You have ${fmtSize(free)} free and this mod is ${fmtSize(f._nFilesize)} compressed. Continue anyway?`))) return;
   }
   const id = N.installMod(m._idRow, f._idRow, f._sFile, m._sName, thumb(m, 220), 'funkin');
-  if (!id) { toast('Déjà en cours de téléchargement'); return; }
+  if (!id) { toast(L('Déjà en cours de téléchargement', "Already downloading")); return; }
   btn.disabled = true;
-  btn.textContent = 'Ajouté aux téléchargements';
-  toast('Téléchargement lancé : ' + m._sName);
+  btn.textContent = L('Ajouté aux téléchargements', "Added to downloads");
+  toast(L('Téléchargement lancé : ', 'Download started: ') + m._sName);
   pollJobs();
 }
 
@@ -595,7 +646,7 @@ function pollJobs() {
 }
 
 const pct = j => j.total > 0 ? Math.min(100, j.done * 100 / j.total) : 0;
-const JOB_LABEL = { queued: 'En attente', download: 'Téléchargement', extract: 'Installation', done: 'Terminé ✓', apk: 'APK prêt', error: 'Erreur', cancelled: 'Annulé' };
+const JOB_LABEL = { queued: L('En attente', "Waiting"), download: L('Téléchargement', "Downloading"), extract: L('Installation', "Installing"), done: L('Terminé ✓', "Done ✓"), apk: L('APK prêt', "APK ready"), error: L('Erreur', "Error"), cancelled: L('Annulé', "Cancelled") };
 const jobLabel = j => JOB_LABEL[j.state] + (j.state === 'download' && j.total > 0 ? ` · ${fmtSize(j.done)} / ${fmtSize(j.total)}` : '');
 let jobsKey = '';
 function renderJobs(js = jobs()) {
@@ -612,7 +663,7 @@ function renderJobs(js = jobs()) {
     return;
   }
   jobsKey = key;
-  if (!js.length) { list.innerHTML = '<div class="empty"><span class="big-ic">⬇️</span>Aucun téléchargement.<br>Choisis un mod dans le catalogue !</div>'; return; }
+  if (!js.length) { list.innerHTML = `<div class="empty"><span class="big-ic">⬇️</span>${L('Aucun téléchargement.<br>Choisis un mod dans le catalogue !', 'No downloads.<br>Pick a mod from the catalog!')}</div>`; return; }
   list.innerHTML = js.map(j => {
     const running = ['download', 'extract'].includes(j.state);
     return `<div class="row glass" style="flex-wrap:wrap;animation:none">
@@ -620,14 +671,14 @@ function renderJobs(js = jobs()) {
       <div class="grow"><b>${esc(j.title)}</b><small class="state-${j.state}">${jobLabel(j)}</small>
         ${j.message && j.state !== 'queued' ? `<small>${esc(j.message)}</small>` : ''}
         ${running || j.state === 'queued' ? `<div class="bar ${j.total > 0 ? '' : 'indet'}"><i style="transform:scaleX(${pct(j) / 100})"></i></div>` : ''}</div>
-      ${running || j.state === 'queued' ? `<button class="btn icon-btn" data-cancel="${j.id}" aria-label="Annuler"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>` : ''}
-      ${j.state === 'apk' ? `<button class="btn ok" data-apk="${j.id}">Installer l'APK</button>` : ''}
-      ${j.state === 'done' && j.kind === 'mod' ? `<button class="btn" data-play="1">▶ Jouer</button>` : ''}
+      ${running || j.state === 'queued' ? `<button class="btn icon-btn" data-cancel="${j.id}" aria-label="${L("Annuler", "Cancel")}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>` : ''}
+      ${j.state === 'apk' ? `<button class="btn ok" data-apk="${j.id}">${L("Installer l'APK", "Install the APK")}</button>` : ''}
+      ${j.state === 'done' && j.kind === 'mod' ? `<button class="btn" data-play="1">${L("▶ Jouer", "▶ Play")}</button>` : ''}
     </div>`;
   }).join('');
   list.querySelectorAll('[data-cancel]').forEach(b => (b.onclick = () => { N.cancel(+b.dataset.cancel); pollJobs(); }));
   list.querySelectorAll('[data-apk]').forEach(b => (b.onclick = () => {
-    if (!N.canInstallApks()) { toast("Autorise « Installer des applis » puis réessaie"); N.requestApkInstall(); return; }
+    if (!N.canInstallApks()) { toast(L("Autorise « Installer des applis » puis réessaie", "Allow “Install apps”, then try again")); N.requestApkInstall(); return; }
     N.openApk(+b.dataset.apk);
   }));
   list.querySelectorAll('[data-play]').forEach(b => (b.onclick = play));
@@ -637,34 +688,34 @@ $('#clearJobs').onclick = () => { N.clearFinished(); renderJobs(); };
 /* ---------- mes mods ---------- */
 function launch() { const ok = N.launchEngine('funkin'); if (ok) N.setPref('launched', '1'); return ok; }
 function play() {
-  if (IOS) { toast(`Ouvre ${GAME} depuis ton écran d'accueil (ferme-le d'abord s'il tournait déjà)`); return; }
-  if (!launch()) toast("Le jeu n'est pas installé : va sur le Play Store");
+  if (IOS) { toast(L(`Ouvre ${GAME} depuis ton écran d'accueil (ferme-le d'abord s'il tournait déjà)`, `Open ${GAME} from your home screen (close it first if it was already running)`)); return; }
+  if (!launch()) toast(L("Le jeu n'est pas installé : va sur le Play Store", "The game isn't installed: get it on the Play Store"));
 }
 $('#play').onclick = play;
 
 function renderInstalled() {
-  $('#installedWhere').textContent = `Coche les mods que tu veux dans le jeu. Après un changement, ferme puis rouvre ${GAME}.`;
+  $('#installedWhere').textContent = L(`Coche les mods que tu veux dans le jeu. Après un changement, ferme puis rouvre ${GAME}.`, `Turn on the mods you want in the game. After a change, close and reopen ${GAME}.`);
   const mods = installedMods();
   const list = $('#installedList');
   $('#modsBar').hidden = true;
-  if (!N.hasStorage()) { list.innerHTML = `<div class="empty"><span class="big-ic">📁</span>${IOS ? 'Choisis le dossier des mods du jeu' : 'Connecte le dossier du jeu'} pour voir tes mods.<br><br><button class="btn primary" id="permNow">${IOS ? 'Choisir le dossier' : 'Connecter'}</button></div>`; $('#permNow').onclick = connect; return; }
-  if (!mods.length) { list.innerHTML = '<div class="empty"><span class="big-ic">🎵</span>Aucun mod installé pour l\'instant.</div>'; return; }
+  if (!N.hasStorage()) { list.innerHTML = `<div class="empty"><span class="big-ic">📁</span>${IOS ? L('Choisis le dossier des mods du jeu', "Choose the game's mods folder") : L('Connecte le dossier du jeu', "Connect the game's folder")} ${L('pour voir tes mods.', 'to see your mods.')}<br><br><button class="btn primary" id="permNow">${IOS ? L('Choisir le dossier', "Choose the folder") : L('Connecter', "Connect")}</button></div>`; $('#permNow').onclick = connect; return; }
+  if (!mods.length) { list.innerHTML = `<div class="empty"><span class="big-ic">🎵</span>${L("Aucun mod installé pour l'instant.", 'No mods installed yet.')}</div>`; return; }
   list.innerHTML = mods.map((m, k) => {
     const i = m.info || {};
     return `<div class="row glass mod" data-folder="${esc(m.folder)}" style="--i:${k}">
       <div class="open" ${i.modId ? `data-open="${i.modId}"` : ''}>${thumbBox(i.image)}
         <div class="grow"><b>${esc(i.title || m.folder)}</b><small></small></div></div>
-      <button class="btn icon-btn danger" data-del="${esc(m.folder)}" aria-label="Supprimer"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
-      <input type="checkbox" class="switch" aria-label="Activer ${esc(i.title || m.folder)}"></div>`;
+      <button class="btn icon-btn danger" data-del="${esc(m.folder)}" aria-label="${L("Supprimer", "Delete")}"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
+      <input type="checkbox" class="switch" aria-label="${L('Activer', 'Turn on')} ${esc(i.title || m.folder)}"></div>`;
   }).join('');
   list.querySelectorAll('[data-open]').forEach(b => (b.onclick = () => openMod(+b.dataset.open)));
   list.querySelectorAll('.switch').forEach(c => (c.onchange = () => setEnabled([c.closest('.mod').dataset.folder], c.checked)));
   list.querySelectorAll('[data-del]').forEach(b => (b.onclick = () => {
     const f = b.dataset.del;
-    if (!confirm(`Supprimer le mod « ${f} » de l'appareil ?\nPour le garder sans l'utiliser, décoche-le plutôt.`)) return;
-    if (!N.deleteMod('funkin', f)) { toast('Suppression impossible'); return; }
+    if (!confirm(L(`Supprimer le mod « ${f} » de l'appareil ?\nPour le garder sans l'utiliser, décoche-le plutôt.`, `Delete the mod “${f}” from the device?\nTo keep it without using it, turn it off instead.`))) return;
+    if (!N.deleteMod('funkin', f)) { toast(L('Suppression impossible', "Couldn't delete")); return; }
     b.closest('.row').style.opacity = .4;
-    toast('Suppression…');
+    toast(L('Suppression…', "Deleting…"));
     if (IOS) onModsChanged();
   }));
   syncSwitches(mods);
@@ -682,12 +733,12 @@ function syncSwitches(mods) {
     const on = isOn(m), c = row.querySelector('.switch');
     c.checked = on; c.disabled = !m.toggle;
     row.classList.toggle('off', !on);
-    row.querySelector('small').textContent = !m.toggle ? 'Pas un mod du jeu officiel' : on ? 'Activé' : 'Désactivé';
+    row.querySelector('small').textContent = !m.toggle ? L('Pas un mod du jeu officiel', "Not an official game mod") : on ? L('Activé', "On") : L('Désactivé', "Off");
   }
   const n = usable.filter(isOn).length, all = $('#toggleAll');
   $('#modsBar').hidden = !usable.length;
-  $('#modsCount').textContent = `${n} activé${n > 1 ? 's' : ''} sur ${usable.length}`;
-  all.textContent = n ? 'Tout décocher' : 'Tout cocher';
+  $('#modsCount').textContent = L(`${n} activé${n > 1 ? 's' : ''} sur ${usable.length}`, `${n} of ${usable.length} on`);
+  all.textContent = n ? L('Tout décocher', "Turn all off") : L('Tout cocher', "Turn all on");
   all.onclick = () => { const f = usable.filter(m => isOn(m) === !!n).map(m => m.folder); setEnabled(f, !n); };
 }
 function setEnabled(folders, on) {
@@ -695,7 +746,7 @@ function setEnabled(folders, on) {
   folders.forEach(f => wanted.set(f, on));
   N.setModsEnabled(JSON.stringify(folders), on);
   syncSwitches(installedMods());
-  if (!N.getPref('restartHint')) { N.setPref('restartHint', '1'); toast('Ferme puis rouvre le jeu pour appliquer'); }
+  if (!N.getPref('restartHint')) { N.setPref('restartHint', '1'); toast(L('Ferme puis rouvre le jeu pour appliquer', "Close and reopen the game to apply")); }
 }
 
 /** Appelé par Android quand la liste des mods a été relue. */
@@ -713,16 +764,16 @@ window.onModsChanged = err => {
 /* ---------- réglages ---------- */
 function renderSettings() {
   const g = game();
-  $('#engineList').innerHTML = `<div class="row glass"><div class="grow"><b>${GAME}</b><small>${IOS ? "Jeu officiel (App Store)" : g.installed ? '✓ Installé · version ' + esc(g.version) : 'Pas installé'}</small></div>
-    <button class="btn ${g.installed || IOS ? '' : 'primary'}" id="gameBtn">${IOS ? 'App Store' : g.installed ? 'Lancer' : 'Play Store'}</button></div>`;
+  $('#engineList').innerHTML = `<div class="row glass"><div class="grow"><b>${GAME}</b><small>${IOS ? L("Jeu officiel (App Store)", "Official game (App Store)") : g.installed ? L('✓ Installé · version ', '✓ Installed · version ') + esc(g.version) : L('Pas installé', "Not installed")}</small></div>
+    <button class="btn ${g.installed || IOS ? '' : 'primary'}" id="gameBtn">${IOS ? 'App Store' : g.installed ? L('Lancer', "Launch") : 'Play Store'}</button></div>`;
   $('#gameBtn').onclick = () => { if (IOS || !g.installed) openStore(); else launch(); };
   $('#rowApk').hidden = IOS;
-  $('#permStorageText').textContent = N.hasStorage() ? (g.mods || 'Dossier choisi') : IOS ? `Sur mon iPhone › ${GAME} › mods` : 'Pour déposer les mods directement dans le jeu.';
+  $('#permStorageText').textContent = N.hasStorage() ? (g.mods || L('Dossier choisi', "Folder chosen")) : IOS ? L(`Sur mon iPhone › ${GAME} › mods`, `On My iPhone › ${GAME} › mods`) : L('Pour déposer les mods directement dans le jeu.', "To put mods directly into the game.");
   const s = N.hasStorage(), a = N.canInstallApks();
-  $('#permStorage').textContent = IOS ? (s ? 'Changer' : 'Choisir') : (s ? '✓ OK' : 'Connecter');
+  $('#permStorage').textContent = IOS ? (s ? L('Changer', "Change") : L('Choisir', "Choose")) : (s ? '✓ OK' : L('Connecter', "Connect"));
   $('#permStorage').className = 'btn ' + (s ? '' : 'primary');
   $('#permStorage').onclick = connect;
-  $('#permApk').textContent = a ? '✓ OK' : 'Autoriser';
+  $('#permApk').textContent = a ? '✓ OK' : L('Autoriser', "Allow");
   $('#permApk').className = 'btn ' + (a ? '' : 'primary');
   $('#permApk').onclick = () => N.requestApkInstall();
   $('#appVersion').textContent = 'FNF ModBox ' + (N.appVersion ? N.appVersion() : '') + (IOS ? ' · iPhone' : ' · Android');

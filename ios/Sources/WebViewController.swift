@@ -63,7 +63,7 @@ final class WebViewController: UIViewController, WKScriptMessageHandler, WKUIDel
     private func fullState() -> [String: Any] {
         let s = ModStore.shared
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
-        return ["version": v, "hasStorage": s.hasFolder, "engines": s.engines(), "prefs": s.prefs,
+        return ["version": v, "lang": isFrench ? "fr" : "en", "hasStorage": s.hasFolder, "engines": s.engines(), "prefs": s.prefs,
                 "installed": s.installed(), "jobs": JobManager.shared.json, "freeSpace": s.freeSpace()]
     }
 
@@ -112,7 +112,7 @@ final class WebViewController: UIViewController, WKScriptMessageHandler, WKUIDel
     /// Requêtes de la page (API GameBanana / GitHub) : seulement vers les sites autorisés.
     private func httpGet(_ s: String, cb: Int) {
         guard let url = URL(string: s), url.scheme == "https", let host = url.host, allowedHosts.contains(host) else {
-            callback(cb, false, "Adresse non autorisée"); return
+            callback(cb, false, L("Adresse non autorisée", "Address not allowed")); return
         }
         var req = URLRequest(url: url, timeoutInterval: 30)
         req.setValue("FNF-ModBox iOS", forHTTPHeaderField: "User-Agent")
@@ -129,13 +129,13 @@ final class WebViewController: UIViewController, WKScriptMessageHandler, WKUIDel
 
     /// Morceau d'un fichier GameBanana (« taille totale|base64 ») : sert à lire la fiche d'un mod dans son .zip.
     private func getRange(_ fileId: String, _ range: String, cb: Int) {
-        guard let n = Int64(fileId), let url = URL(string: "https://gamebanana.com/dl/\(n)") else { callback(cb, false, "Fichier invalide"); return }
+        guard let n = Int64(fileId), let url = URL(string: "https://gamebanana.com/dl/\(n)") else { callback(cb, false, L("Fichier invalide", "Invalid file")); return }
         var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
         req.setValue("FNF-ModBox iOS", forHTTPHeaderField: "User-Agent")
         req.setValue("bytes=" + range, forHTTPHeaderField: "Range")
         RangeLoader.load(req) { [weak self] total, data in
             if let d = data { self?.callback(cb, true, total + "|" + d.base64EncodedString()) }
-            else { self?.callback(cb, false, "Morceau indisponible") }
+            else { self?.callback(cb, false, L("Morceau indisponible", "Chunk unavailable")) }
         }
     }
 
@@ -154,9 +154,9 @@ final class WebViewController: UIViewController, WKScriptMessageHandler, WKUIDel
     func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
         guard let u = urls.first else { return }
         if ModStore.shared.setFolder(u) {
-            toast("Dossier choisi : " + ModStore.shared.displayPath)
+            toast(L("Dossier choisi : ", "Folder chosen: ") + ModStore.shared.displayPath)
         } else {
-            toast("Impossible d'utiliser ce dossier")
+            toast(L("Impossible d'utiliser ce dossier", "Couldn't use this folder"))
         }
         push(fullState())
     }

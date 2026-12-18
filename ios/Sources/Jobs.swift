@@ -50,7 +50,7 @@ final class JobManager: NSObject, URLSessionDownloadDelegate {
     func cancel(_ id: Int) {
         guard let j = jobs.first(where: { $0.id == id }), j.active else { return }
         j.cancelled = true
-        j.state = "cancelled"; j.message = "Annulé"
+        j.state = "cancelled"; j.message = L("Annulé", "Cancelled")
         j.task?.cancel()
         j.transfer?.cancel()
         j.progress?.cancel()
@@ -76,10 +76,10 @@ final class JobManager: NSObject, URLSessionDownloadDelegate {
         } }
         running = j
         let ext = (j.fileName as NSString).pathExtension.lowercased()
-        if ext == "rar" { fail(j, "Les archives .rar ne sont pas encore gérées sur iPhone : choisis un fichier .zip."); return }
-        if ext == "apk" || ext == "exe" { fail(j, "Ce fichier ne marche pas sur iPhone."); return }
-        guard let url = URL(string: "https://gamebanana.com/dl/\(j.fileId)") else { fail(j, "Lien invalide"); return }
-        j.state = "download"; j.message = "Téléchargement depuis GameBanana"
+        if ext == "rar" { fail(j, L("Les archives .rar ne sont pas encore gérées sur iPhone : choisis un fichier .zip.", ".rar archives aren't supported on iPhone yet: choose a .zip file.")); return }
+        if ext == "apk" || ext == "exe" { fail(j, L("Ce fichier ne marche pas sur iPhone.", "This file doesn't work on iPhone.")); return }
+        guard let url = URL(string: "https://gamebanana.com/dl/\(j.fileId)") else { fail(j, L("Lien invalide", "Invalid link")); return }
+        j.state = "download"; j.message = L("Téléchargement depuis GameBanana", "Downloading from GameBanana")
         changed()
         let dest = archiveURL(j)
         try? FileManager.default.removeItem(at: dest)
@@ -92,11 +92,11 @@ final class JobManager: NSObject, URLSessionDownloadDelegate {
                         j.done = done; j.total = total; self.changed(force: false)
                     }
                 }
-                if j.cancelled { try? FileManager.default.removeItem(at: dest); self.fail(j, "Annulé"); return }
+                if j.cancelled { try? FileManager.default.removeItem(at: dest); self.fail(j, L("Annulé", "Cancelled")); return }
                 j.segmented = ok
                 if ok { self.unpack(j, dest) } else { self.simpleDownload(j, url) }
             } catch {
-                self.fail(j, "Téléchargement interrompu : \(error.localizedDescription)")
+                self.fail(j, L("Téléchargement interrompu : \(error.localizedDescription)", "Download interrupted: \(error.localizedDescription)"))
             }
         }
     }
@@ -135,24 +135,24 @@ final class JobManager: NSObject, URLSessionDownloadDelegate {
     func urlSession(_ s: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
         guard let j = running, j.task === downloadTask else { return }
         let code = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 0
-        if code != 200 { fail(j, "GameBanana a répondu \(code)"); return }
+        if code != 200 { fail(j, L("GameBanana a répondu \(code)", "GameBanana answered \(code)")); return }
         let dest = archiveURL(j)
         try? FileManager.default.removeItem(at: dest)
-        do { try FileManager.default.moveItem(at: location, to: dest) } catch { fail(j, "Fichier introuvable après téléchargement"); return }
+        do { try FileManager.default.moveItem(at: location, to: dest) } catch { fail(j, L("Fichier introuvable après téléchargement", "File not found after download")); return }
         j.task = nil
         unpack(j, dest)
     }
 
     private func unpack(_ j: Job, _ dest: URL) {
-        j.state = "extract"; j.message = "Installation…"; j.total = 100; j.done = 0
+        j.state = "extract"; j.message = L("Installation…", "Installing…"); j.total = 100; j.done = 0
         changed()
         work.async {
             var err: String?, summary = ""
             do { summary = try Installer.install(j, archive: dest) } catch { err = error.localizedDescription }
             try? FileManager.default.removeItem(at: dest)
             DispatchQueue.main.async {
-                if let e = err { self.fail(j, j.cancelled ? "Annulé" : e); return }
-                j.state = "done"; j.message = "Installé : \(summary). Ferme puis rouvre le jeu pour y jouer."; j.done = 100
+                if let e = err { self.fail(j, j.cancelled ? L("Annulé", "Cancelled") : e); return }
+                j.state = "done"; j.message = L("Installé : \(summary). Ferme puis rouvre le jeu pour y jouer.", "Installed: \(summary). Close and reopen the game to play it."); j.done = 100
                 self.finish(j)
             }
         }
@@ -160,7 +160,7 @@ final class JobManager: NSObject, URLSessionDownloadDelegate {
 
     func urlSession(_ s: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         guard let e = error, let j = running, j.task === task else { return }
-        fail(j, j.cancelled ? "Annulé" : "Téléchargement interrompu : \(e.localizedDescription)")
+        fail(j, j.cancelled ? L("Annulé", "Cancelled") : L("Téléchargement interrompu : \(e.localizedDescription)", "Download interrupted: \(e.localizedDescription)"))
     }
 
     /// Progression de l'extraction (appelée depuis la file d'installation).

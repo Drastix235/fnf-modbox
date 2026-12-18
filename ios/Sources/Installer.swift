@@ -16,14 +16,14 @@ enum Installer {
         defer { try? fm.removeItem(at: tmp) }
 
         try extract(archive, to: tmp, job: job)
-        if job.cancelled { throw ModError("Annulé") }
+        if job.cancelled { throw ModError(L("Annulé", "Cancelled")) }
 
         var roots: [String] = []
         findRoots(tmp, rel: "", depth: 0, out: &roots)
         if roots.isEmpty {
-            if find(tmp, ext: "apk") { throw ModError("C'est un port Android (.apk) : il ne marche pas sur iPhone.") }
-            if find(tmp, ext: "exe") { throw ModError("Ce fichier est un jeu PC (.exe), pas un dossier de mod.") }
-            throw ModError("Ce mod n'est pas fait pour le jeu officiel (pas de \(meta)).")
+            if find(tmp, ext: "apk") { throw ModError(L("C'est un port Android (.apk) : il ne marche pas sur iPhone.", "This is an Android port (.apk): it doesn't work on iPhone.")) }
+            if find(tmp, ext: "exe") { throw ModError(L("Ce fichier est un jeu PC (.exe), pas un dossier de mod.", "This file is a PC game (.exe), not a mod folder.")) }
+            throw ModError(L("Ce mod n'est pas fait pour le jeu officiel (pas de \(meta)).", "This mod isn't made for the official game (no \(meta))."))
         }
 
         return try ModStore.shared.withMods { mods -> String in
@@ -61,11 +61,11 @@ enum Installer {
             try FileManager.default.unzipItem(at: archive, to: dir, skipCRC32: false, progress: p)
         } else if b.count >= 6 && b[0] == 0x37 && b[1] == 0x7A && b[2] == 0xBC && b[3] == 0xAF {
             let size = (try? archive.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
-            if Int64(size) > max7z { throw ModError("Archive .7z trop grosse pour l'iPhone : choisis un autre fichier du mod.") }
+            if Int64(size) > max7z { throw ModError(L("Archive .7z trop grosse pour l'iPhone : choisis un autre fichier du mod.", ".7z archive too big for iPhone: choose another file of the mod.")) }
             let data = try Data(contentsOf: archive, options: .alwaysMapped)
             let entries = try SevenZipContainer.open(container: data)
             for (i, e) in entries.enumerated() {
-                if job.cancelled { throw ModError("Annulé") }
+                if job.cancelled { throw ModError(L("Annulé", "Cancelled")) }
                 guard let out = safeTarget(dir, e.info.name) else { continue }
                 if e.info.type == .directory {
                     try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
@@ -76,9 +76,9 @@ enum Installer {
                 JobManager.shared.extractProgress(job, Double(i + 1) / Double(max(1, entries.count)))
             }
         } else if b.count >= 4 && b[0] == 0x52 && b[1] == 0x61 && b[2] == 0x72 && b[3] == 0x21 {
-            throw ModError("Les archives .rar ne sont pas encore gérées sur iPhone : choisis un fichier .zip.")
+            throw ModError(L("Les archives .rar ne sont pas encore gérées sur iPhone : choisis un fichier .zip.", ".rar archives aren't supported on iPhone yet: choose a .zip file."))
         } else {
-            throw ModError("Format de fichier inconnu (ce n'est pas un .zip).")
+            throw ModError(L("Format de fichier inconnu (ce n'est pas un .zip).", "Unknown file format (not a .zip)."))
         }
     }
 

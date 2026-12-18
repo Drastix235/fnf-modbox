@@ -44,7 +44,7 @@ final class ModStore {
     /// Donne accès au dossier mods le temps de `body`. Si l'utilisateur a choisi le dossier
     /// du jeu au lieu de « mods », on descend dans « mods » (créé au besoin).
     func withMods<T>(_ body: (URL) throws -> T) throws -> T {
-        guard let root = bookmarkURL() else { throw ModError("Choisis d'abord le dossier des mods du jeu (Réglages).") }
+        guard let root = bookmarkURL() else { throw ModError(L("Choisis d'abord le dossier des mods du jeu (Réglages).", "First choose the game's mods folder (Settings).")) }
         let ok = root.startAccessingSecurityScopedResource()
         defer { if ok { root.stopAccessingSecurityScopedResource() } }
         var mods = root

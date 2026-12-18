@@ -17,7 +17,7 @@ public class JsDialogs extends WebChromeClient {
                 .setTitle("FNF ModBox")
                 .setMessage(message)
                 .setPositiveButton("OK", r)
-                .setNegativeButton("Annuler", r)
+                .setNegativeButton(L.t("Annuler", "Cancel"), r)
                 .setOnCancelListener(r)
                 .show();
         return true;
