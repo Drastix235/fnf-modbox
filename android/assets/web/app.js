@@ -13,6 +13,8 @@ const PER_PAGE = 20;
 /* ---------- pont natif (ou faux pont pour tester dans un navigateur PC) ---------- */
 const N = window.Native || makeDevBridge();
 const IOS = (N.platform ? N.platform() : 'android') === 'ios';
+const WEB = !!N.web; // version web pour iPad / iPhone (web/bridge.js)
+const DEV = IOS && (/iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) ? 'iPad' : 'iPhone';
 document.documentElement.classList.add(IOS ? 'ios' : 'android');
 // Téléphone Android modeste : barres opaques au lieu du flou (le flou est l'effet le plus coûteux au défilement).
 if (!IOS && ((navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4)) document.documentElement.classList.add('lite');
@@ -195,10 +197,14 @@ function refreshInstalledIds() {
 function renderSetup() {
   const g = game(), storage = N.hasStorage(), launched = storage || N.getPref('launched') === '1';
   const did = () => { N.setPref('launched', '1'); renderSetup(); };
-  const steps = IOS ? [
+  const steps = WEB ? [
+    { done: navigator.standalone !== false, t: "Mettre l'appli sur l'écran d'accueil", s: "Dans Safari : bouton Partager, puis « Sur l'écran d'accueil ». Ouvre-la ensuite depuis son icône.", btn: 'Comment ?', act: () => toast("Partager (carré avec une flèche) › Sur l'écran d'accueil") },
+    { done: N.getPref('storeOpened') === '1', t: 'Installer ' + GAME, s: "Le jeu officiel, gratuit sur l'App Store.", btn: 'App Store', act: openStore },
+    { done: N.getPref('launched') === '1', t: 'Lancer le jeu une fois', s: 'Il crée son dossier « mods » au premier démarrage.', btn: "C'est fait", act: did },
+  ] : IOS ? [
     { done: storage || N.getPref('storeOpened') === '1', t: 'Installer ' + GAME, s: "Le jeu officiel, gratuit sur l'App Store.", btn: 'App Store', act: openStore },
     { done: launched, t: 'Lancer le jeu une fois', s: 'Il crée son dossier « mods » au premier démarrage.', btn: "C'est fait", act: did },
-    { done: storage, t: 'Choisir le dossier des mods', s: `Dans Fichiers : Sur mon iPhone › ${GAME} › mods.`, btn: 'Choisir', act: () => N.requestStorage() },
+    { done: storage, t: 'Choisir le dossier des mods', s: `Dans Fichiers : Sur mon ${DEV} › ${GAME} › mods.`, btn: 'Choisir', act: () => N.requestStorage() },
   ] : [
     { done: g.installed, t: 'Installer ' + GAME, s: 'Le jeu officiel, gratuit sur le Play Store.', btn: 'Play Store', act: openStore },
     { done: g.installed && launched, t: 'Lancer le jeu une fois', s: 'Il prépare ses dossiers au premier démarrage.', btn: 'Lancer', act: () => { if (!launch()) toast("Installe d'abord le jeu"); } },
@@ -412,6 +418,7 @@ function verdict(file, list, api) {
   if (IOS) {
     if (ext === 'apk') return { lvl: 'bad', label: '❌ Appli Android', how: "C'est un .apk : ça ne marche que sur Android.", score: 0 };
     if (ext === 'rar') return { lvl: 'bad', label: '❌ Archive RAR', how: "Les .rar ne sont pas encore gérés sur iPhone : cherche un autre fichier .zip du mod.", score: 0 };
+    if (WEB && ext === '7z') return { lvl: 'bad', label: '❌ Archive 7z', how: "La version web n'ouvre que les .zip : cherche un autre fichier du mod.", score: 0 };
     if (ext === '7z' && file._nFilesize > 150e6) return { lvl: 'bad', label: '❌ .7z trop gros', how: "Sur iPhone, les .7z de plus de 150 Mo ne peuvent pas être ouverts.", score: 0 };
   }
   if (ext === 'apk') return { lvl: 'ok', label: '✅ APK Android', how: "S'installe comme une appli normale, à part du jeu officiel.", score: 60 };
@@ -551,7 +558,7 @@ async function analyzeFiles(m, files) {
     b.textContent = v.lvl === 'bad' ? 'Pas compatible' : (f._sFile.toLowerCase().endsWith('.apk') ? "Télécharger l'APK" : 'Installer');
   }
   if (!results.some(r => r.v.lvl !== 'bad') && results.length) {
-    $('#files').insertAdjacentHTML('afterbegin', `<div class="note bad">Aucun fichier de ce mod ne marche sur ${IOS ? 'iPhone' : 'Android'}. Cherche un « V-Slice Port » du même mod dans le catalogue.</div>`);
+    $('#files').insertAdjacentHTML('afterbegin', `<div class="note bad">Aucun fichier de ce mod ne marche sur ${IOS ? DEV : 'Android'}. Cherche un « V-Slice Port » du même mod dans le catalogue.</div>`);
   }
 }
 
@@ -584,18 +591,18 @@ function pollJobs() {
   clearTimeout(pollT);
   const js = jobs();
   const active = js.filter(j => ['queued', 'download', 'extract'].includes(j.state)).length;
-  const badge = $('#jobBadge');
-  badge.hidden = !active;
-  badge.textContent = active;
+  const badge = $('#jobBadge'), toSave = js.filter(j => j.state === 'save').length;
+  badge.hidden = !(active + toSave);
+  badge.textContent = active + toSave;
   N.keepScreenOn(active > 0);
   if (state.tab === 'jobs') renderJobs(js);
-  if (active < lastActive) { refreshInstalledIds(); if (state.tab === 'installed') renderInstalled(); renderSetup(); }
+  if (active < lastActive) { if (toSave && state.tab !== 'jobs') toast('Mod prêt : enregistre-le dans l\'onglet « Téléch. »'); refreshInstalledIds(); if (state.tab === 'installed') renderInstalled(); renderSetup(); }
   lastActive = active;
   if (active) pollT = setTimeout(pollJobs, 700);
 }
 
 const pct = j => j.total > 0 ? Math.min(100, j.done * 100 / j.total) : 0;
-const JOB_LABEL = { queued: 'En attente', download: 'Téléchargement', extract: 'Installation', done: 'Terminé ✓', apk: 'APK prêt', error: 'Erreur', cancelled: 'Annulé' };
+const JOB_LABEL = { save: 'Prêt à enregistrer', queued: 'En attente', download: 'Téléchargement', extract: 'Installation', done: 'Terminé ✓', apk: 'APK prêt', error: 'Erreur', cancelled: 'Annulé' };
 const jobLabel = j => JOB_LABEL[j.state] + (j.state === 'download' && j.total > 0 ? ` · ${fmtSize(j.done)} / ${fmtSize(j.total)}` : '');
 let jobsKey = '';
 function renderJobs(js = jobs()) {
@@ -621,11 +628,13 @@ function renderJobs(js = jobs()) {
         ${j.message && j.state !== 'queued' ? `<small>${esc(j.message)}</small>` : ''}
         ${running || j.state === 'queued' ? `<div class="bar ${j.total > 0 ? '' : 'indet'}"><i style="transform:scaleX(${pct(j) / 100})"></i></div>` : ''}</div>
       ${running || j.state === 'queued' ? `<button class="btn icon-btn" data-cancel="${j.id}" aria-label="Annuler"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>` : ''}
+      ${j.state === 'save' ? `<button class="btn primary big" data-save="${j.id}">Enregistrer</button>` : ''}
       ${j.state === 'apk' ? `<button class="btn ok" data-apk="${j.id}">Installer l'APK</button>` : ''}
       ${j.state === 'done' && j.kind === 'mod' ? `<button class="btn" data-play="1">▶ Jouer</button>` : ''}
     </div>`;
   }).join('');
   list.querySelectorAll('[data-cancel]').forEach(b => (b.onclick = () => { N.cancel(+b.dataset.cancel); pollJobs(); }));
+  list.querySelectorAll('[data-save]').forEach(b => (b.onclick = () => N.save(+b.dataset.save)));
   list.querySelectorAll('[data-apk]').forEach(b => (b.onclick = () => {
     if (!N.canInstallApks()) { toast("Autorise « Installer des applis » puis réessaie"); N.requestApkInstall(); return; }
     N.openApk(+b.dataset.apk);
@@ -645,6 +654,7 @@ $('#play').onclick = play;
 function renderInstalled() {
   $('#installedWhere').textContent = `Coche les mods que tu veux dans le jeu. Après un changement, ferme puis rouvre ${GAME}.`;
   const mods = installedMods();
+  if (WEB) $('#installedWhere').textContent = `Les mods que tu as enregistrés depuis cette appli. Pour en retirer un du jeu, supprime son fichier dans Fichiers › Sur mon ${DEV} › ${GAME} › mods.`;
   const list = $('#installedList');
   $('#modsBar').hidden = true;
   if (!N.hasStorage()) { list.innerHTML = `<div class="empty"><span class="big-ic">📁</span>${IOS ? 'Choisis le dossier des mods du jeu' : 'Connecte le dossier du jeu'} pour voir tes mods.<br><br><button class="btn primary" id="permNow">${IOS ? 'Choisir le dossier' : 'Connecter'}</button></div>`; $('#permNow').onclick = connect; return; }
@@ -653,21 +663,22 @@ function renderInstalled() {
     const i = m.info || {};
     return `<div class="row glass mod" data-folder="${esc(m.folder)}" style="--i:${k}">
       <div class="open" ${i.modId ? `data-open="${i.modId}"` : ''}>${thumbBox(i.image)}
-        <div class="grow"><b>${esc(i.title || m.folder)}</b><small></small></div></div>
+        <div class="grow"><b>${esc(i.title || m.folder)}</b><small>${WEB ? esc((m.files || []).join(', ')) : ''}</small></div></div>
       <button class="btn icon-btn danger" data-del="${esc(m.folder)}" aria-label="Supprimer"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
-      <input type="checkbox" class="switch" aria-label="Activer ${esc(i.title || m.folder)}"></div>`;
+      ${WEB ? '' : `<input type="checkbox" class="switch" aria-label="Activer ${esc(i.title || m.folder)}">`}</div>`;
   }).join('');
   list.querySelectorAll('[data-open]').forEach(b => (b.onclick = () => openMod(+b.dataset.open)));
   list.querySelectorAll('.switch').forEach(c => (c.onchange = () => setEnabled([c.closest('.mod').dataset.folder], c.checked)));
   list.querySelectorAll('[data-del]').forEach(b => (b.onclick = () => {
     const f = b.dataset.del;
+    if (WEB) { N.deleteMod('funkin', f); refreshInstalledIds(); renderInstalled(); toast('Retiré de cette liste (pense à supprimer le fichier)'); return; }
     if (!confirm(`Supprimer le mod « ${f} » de l'appareil ?\nPour le garder sans l'utiliser, décoche-le plutôt.`)) return;
     if (!N.deleteMod('funkin', f)) { toast('Suppression impossible'); return; }
     b.closest('.row').style.opacity = .4;
     toast('Suppression…');
     if (IOS) onModsChanged();
   }));
-  syncSwitches(mods);
+  if (!WEB) syncSwitches(mods);
 }
 
 /* Cases à cocher : le jeu ne charge que les mods cochés. */
@@ -717,7 +728,8 @@ function renderSettings() {
     <button class="btn ${g.installed || IOS ? '' : 'primary'}" id="gameBtn">${IOS ? 'App Store' : g.installed ? 'Lancer' : 'Play Store'}</button></div>`;
   $('#gameBtn').onclick = () => { if (IOS || !g.installed) openStore(); else launch(); };
   $('#rowApk').hidden = IOS;
-  $('#permStorageText').textContent = N.hasStorage() ? (g.mods || 'Dossier choisi') : IOS ? `Sur mon iPhone › ${GAME} › mods` : 'Pour déposer les mods directement dans le jeu.';
+  if (WEB) $('#permStorageTitle').closest('.list').hidden = $('#permStorageTitle').closest('.list').previousElementSibling.hidden = true;
+  $('#permStorageText').textContent = N.hasStorage() ? (g.mods || 'Dossier choisi') : IOS ? `Sur mon ${DEV} › ${GAME} › mods` : 'Pour déposer les mods directement dans le jeu.';
   const s = N.hasStorage(), a = N.canInstallApks();
   $('#permStorage').textContent = IOS ? (s ? 'Changer' : 'Choisir') : (s ? '✓ OK' : 'Connecter');
   $('#permStorage').className = 'btn ' + (s ? '' : 'primary');
@@ -725,7 +737,7 @@ function renderSettings() {
   $('#permApk').textContent = a ? '✓ OK' : 'Autoriser';
   $('#permApk').className = 'btn ' + (a ? '' : 'primary');
   $('#permApk').onclick = () => N.requestApkInstall();
-  $('#appVersion').textContent = 'FNF ModBox ' + (N.appVersion ? N.appVersion() : '') + (IOS ? ' · iPhone' : ' · Android');
+  $('#appVersion').textContent = 'FNF ModBox ' + (N.appVersion ? N.appVersion() : '') + (IOS ? ' · ' + DEV : ' · Android');
 }
 
 /* ---------- démarrage ---------- */

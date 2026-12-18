@@ -1,0 +1,23 @@
+name: Version web (Safari iPad)
+on:
+  push:
+    paths: ["web/**", "docs/app/**", "tools/test_web_ipad.py", ".github/workflows/web.yml"]
+  workflow_dispatch:
+jobs:
+  safari:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test dans Safari (simulateur iPad)
+        run: |
+          mkdir -p shots
+          sudo safaridriver --enable
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k in sorted(d,reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('iPad')))")
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b > /dev/null
+          python3 -m http.server 8791 --bind 127.0.0.1 --directory docs > /dev/null 2>&1 &
+          python3 -u tools/test_web_ipad.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: captures-web, path: shots/ }
