@@ -87,7 +87,10 @@ final class JobManager: NSObject, URLSessionDownloadDelegate {
             guard let self = self else { return }
             do {
                 let ok = try await Segments.download(url, to: dest) { done, total in
-                    DispatchQueue.main.async { j.done = done; j.total = total; self.changed(force: false) }
+                    DispatchQueue.main.async {
+                        guard j.state == "download" else { return }
+                        j.done = done; j.total = total; self.changed(force: false)
+                    }
                 }
                 if j.cancelled { try? FileManager.default.removeItem(at: dest); self.fail(j, "Annulé"); return }
                 j.segmented = ok
