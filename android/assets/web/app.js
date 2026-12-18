@@ -514,7 +514,7 @@ async function analyzeFiles(m, files) {
   for (const { f, v } of results) {
     const el = $('#f' + f._idRow);
     if (!el) continue;
-    const isBest = best && best.f === f;
+    const isBest = !!best && best.f === f;
     el.classList.toggle('best', isBest);
     el.querySelector('.v').innerHTML = `${isBest ? '<span class="badge star">★ Recommandé</span>' : ''}<span class="badge ${v.lvl}">${esc(v.label)}</span><small>${esc(v.how)}</small>`;
     const b = el.querySelector('button');
