@@ -53,7 +53,7 @@ public class MainActivity extends Activity {
         super.onResume();
         current = this;
         callJs("window.onNativeResume && onNativeResume()");
-        RefreshTask.start(null);
+        RefreshTask.start(RefreshTask.LIST, new org.json.JSONArray());
     }
 
     /** Retour du sélecteur : le dossier du jeu a été choisi. */
@@ -63,7 +63,7 @@ public class MainActivity extends Activity {
         if (request != GameFolder.REQUEST || result != RESULT_OK || data == null || data.getData() == null) return;
         String err = GameFolder.picked(data.getData());
         callJs("toast(" + org.json.JSONObject.quote(err == null ? "Dossier du jeu connecté ✓" : err) + "); onNativeResume()");
-        RefreshTask.start(null);
+        RefreshTask.start(RefreshTask.LIST, new org.json.JSONArray());
     }
 
     @Override

@@ -100,8 +100,16 @@ public class Bridge {
     @JavascriptInterface
     public boolean deleteMod(String engineId, String folder) {
         if (folder.isEmpty() || folder.contains("/") || folder.contains("\\") || folder.startsWith(".")) return false;
-        RefreshTask.start(folder);
+        RefreshTask.start(RefreshTask.DELETE, new org.json.JSONArray().put(folder));
         return true;
+    }
+
+    /** Coche ou décoche des mods (foldersJson : liste de dossiers de mods/). */
+    @JavascriptInterface
+    public void setModsEnabled(String foldersJson, boolean on) {
+        try {
+            RefreshTask.start(on ? RefreshTask.ENABLE : RefreshTask.DISABLE, new org.json.JSONArray(foldersJson));
+        } catch (org.json.JSONException ignored) {}
     }
 
     @JavascriptInterface

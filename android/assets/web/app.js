@@ -47,7 +47,7 @@ function getRange(fileId, range) {
 
 function makeDevBridge() {
   // Utilisé seulement hors Android (serveur de test local avec /proxy).
-  const prefs = {};
+  const prefs = {}, demo = ['QT Rewired', 'Silly Billy V-Slice Port', 'Time Bar [V-Slice Mod]'].map((folder, i) => ({ folder, on: i !== 1, toggle: true, info: { modId: [566597, 609504, 517012][i], title: folder } }));
   return {
     get(url, id) {
       fetch('/proxy?url=' + encodeURIComponent(url)).then(r => r.ok ? r.text().then(t => __cb(id, true, t))
@@ -64,7 +64,8 @@ function makeDevBridge() {
     jobs: () => location.hash.includes('demo-jobs') ? JSON.stringify([
       { id: 3, kind: 'mod', title: 'VS Sonic.EXE V-Slice Port', image: '', state: 'download', message: 'Téléchargement depuis GameBanana', total: 692e6, done: 431e6 },
       { id: 2, kind: 'mod', title: 'QT: Rewired', image: '', state: 'done', message: 'Installé : QT Rewired. Ferme puis rouvre le jeu pour y jouer.', total: 1, done: 1 }]) : '[]', cancel() {}, clearFinished() {}, openApk() {},
-    keepScreenOn() {}, installed: () => '[]', deleteMod: () => true, launchEngine: () => true,
+    keepScreenOn() {}, deleteMod: () => true,
+    installed: () => JSON.stringify(demo), setModsEnabled(f, on) { setTimeout(() => { for (const m of demo) if (JSON.parse(f).includes(m.folder)) m.on = on; onModsChanged(); }, 300); }, launchEngine: () => true,
     openUrl(u) { window.open(u); }, freeSpace: () => String(8e9),
   };
 }
@@ -602,33 +603,72 @@ function play() {
 $('#play').onclick = play;
 
 function renderInstalled() {
-  $('#installedWhere').textContent = `Le jeu active tout seul les mods de cette liste. Après un ajout, ferme puis rouvre ${GAME}.`;
-  let mods = [];
-  try { mods = JSON.parse(N.installed('funkin')); } catch {}
+  $('#installedWhere').textContent = `Coche les mods que tu veux dans le jeu. Après un changement, ferme puis rouvre ${GAME}.`;
+  const mods = installedMods();
   const list = $('#installedList');
+  $('#modsBar').hidden = true;
   if (!N.hasStorage()) { list.innerHTML = `<div class="empty"><span class="big-ic">📁</span>${IOS ? 'Choisis le dossier des mods du jeu' : 'Connecte le dossier du jeu'} pour voir tes mods.<br><br><button class="btn primary" id="permNow">${IOS ? 'Choisir le dossier' : 'Connecter'}</button></div>`; $('#permNow').onclick = connect; return; }
   if (!mods.length) { list.innerHTML = '<div class="empty"><span class="big-ic">🎵</span>Aucun mod installé pour l\'instant.</div>'; return; }
   list.innerHTML = mods.map((m, k) => {
     const i = m.info || {};
-    return `<div class="row glass" style="--i:${k}">
-      ${thumbBox(i.image)}
-      <div class="grow"><b>${esc(i.title || m.folder)}</b><small>${esc(m.folder)}${i.installed ? ' · ' + new Date(i.installed).toLocaleDateString('fr-FR') : ' · ajouté à la main'}</small></div>
-      ${i.modId ? `<button class="btn ghost" data-open="${i.modId}">Fiche</button>` : ''}
-      <button class="btn icon-btn danger" data-del="${esc(m.folder)}" aria-label="Supprimer"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></div>`;
+    return `<div class="row glass mod" data-folder="${esc(m.folder)}" style="--i:${k}">
+      <div class="open" ${i.modId ? `data-open="${i.modId}"` : ''}>${thumbBox(i.image)}
+        <div class="grow"><b>${esc(i.title || m.folder)}</b><small></small></div></div>
+      <button class="btn icon-btn danger" data-del="${esc(m.folder)}" aria-label="Supprimer"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
+      <input type="checkbox" class="switch" aria-label="Activer ${esc(i.title || m.folder)}"></div>`;
   }).join('');
   list.querySelectorAll('[data-open]').forEach(b => (b.onclick = () => openMod(+b.dataset.open)));
+  list.querySelectorAll('.switch').forEach(c => (c.onchange = () => setEnabled([c.closest('.mod').dataset.folder], c.checked)));
   list.querySelectorAll('[data-del]').forEach(b => (b.onclick = () => {
     const f = b.dataset.del;
-    if (!confirm(`Supprimer le mod « ${f} » de l'appareil ?\nTu pourras le réinstaller depuis le catalogue.`)) return;
+    if (!confirm(`Supprimer le mod « ${f} » de l'appareil ?\nPour le garder sans l'utiliser, décoche-le plutôt.`)) return;
     if (!N.deleteMod('funkin', f)) { toast('Suppression impossible'); return; }
     b.closest('.row').style.opacity = .4;
     toast('Suppression…');
     if (IOS) onModsChanged();
   }));
+  syncSwitches(mods);
+}
+
+/* Cases à cocher : le jeu ne charge que les mods cochés. */
+const wanted = new Map(); // dossier -> état demandé, en attendant que le téléphone l'ait appliqué
+const isOn = m => wanted.has(m.folder) ? wanted.get(m.folder) : !!m.on;
+function installedMods() { try { return JSON.parse(N.installed('funkin')); } catch { return []; } }
+function syncSwitches(mods) {
+  const usable = mods.filter(m => m.toggle);
+  for (const m of mods) {
+    const row = [...document.querySelectorAll('#installedList .mod')].find(r => r.dataset.folder === m.folder);
+    if (!row) continue;
+    const on = isOn(m), c = row.querySelector('.switch');
+    c.checked = on; c.disabled = !m.toggle;
+    row.classList.toggle('off', !on);
+    row.querySelector('small').textContent = !m.toggle ? 'Pas un mod du jeu officiel' : on ? 'Activé' : 'Désactivé';
+  }
+  const n = usable.filter(isOn).length, all = $('#toggleAll');
+  $('#modsBar').hidden = !usable.length;
+  $('#modsCount').textContent = `${n} activé${n > 1 ? 's' : ''} sur ${usable.length}`;
+  all.textContent = n ? 'Tout décocher' : 'Tout cocher';
+  all.onclick = () => { const f = usable.filter(m => isOn(m) === !!n).map(m => m.folder); setEnabled(f, !n); };
+}
+function setEnabled(folders, on) {
+  if (!folders.length) return;
+  folders.forEach(f => wanted.set(f, on));
+  N.setModsEnabled(JSON.stringify(folders), on);
+  syncSwitches(installedMods());
+  if (!N.getPref('restartHint')) { N.setPref('restartHint', '1'); toast('Ferme puis rouvre le jeu pour appliquer'); }
 }
 
 /** Appelé par Android quand la liste des mods a été relue. */
-window.onModsChanged = () => { refreshInstalledIds(); if (state.tab === 'installed') renderInstalled(); };
+window.onModsChanged = err => {
+  refreshInstalledIds();
+  const mods = installedMods();
+  if (err) { wanted.clear(); toast(err); }
+  for (const m of mods) if (wanted.get(m.folder) === !!m.on) wanted.delete(m.folder);
+  if (state.tab !== 'installed') return;
+  // Même liste : on met à jour les cases sans redessiner.
+  const shown = [...document.querySelectorAll('#installedList .mod')].map(r => r.dataset.folder).join('/');
+  if (mods.length && shown === mods.map(m => m.folder).join('/')) syncSwitches(mods); else renderInstalled();
+};
 
 /* ---------- réglages ---------- */
 function renderSettings() {

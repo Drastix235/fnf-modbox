@@ -8,6 +8,7 @@
   window.__nativeSet = (patch) => {
     Object.assign(S, patch);
     if (patch.jobs && window.pollJobs) { try { pollJobs(); } catch (e) {} }
+    if (patch.installed && window.onModsChanged) { try { onModsChanged(patch.modsError); } catch (e) {} }
     if ('hasStorage' in patch && window.onNativeResume) { try { onNativeResume(); } catch (e) {} }
   };
   window.Native = {
@@ -46,6 +47,7 @@
       post('deleteMod', { folder });
       return true;
     },
+    setModsEnabled: (json, on) => post('setModsEnabled', { folders: JSON.parse(json), on: !!on }),
     launchEngine: () => false,
     openUrl: (url) => { if (/^https:\/\//.test(url)) post('openUrl', { url }); },
     freeSpace: () => String(S.freeSpace || 0),

@@ -39,6 +39,7 @@ Sur iPhone, les `.zip` et les `.7z` de moins de 150 Mo sont gérés. Les `.rar` 
   - ❌ Mod Psych Engine, jeu PC… : pas pour le jeu officiel.
   Elle met en avant le meilleur fichier avec un badge « ★ Recommandé » (la version « mobile » quand elle existe).
 - **Installation en un clic** : elle télécharge le fichier depuis GameBanana, le décompresse (`.zip`, `.7z`, `.rar` RAR4), trouve le dossier du mod quelle que soit la façon dont l'auteur l'a rangé, puis le copie dans `mods/` du jeu.
+- **Cocher / décocher** : dans « Mes mods », un interrupteur par mod. Décocher met de côté sa fiche (`_polymod_meta.json` → `.off`), et le jeu ignore alors le dossier : rien n'est supprimé.
 - **Dossier du jeu sur Android** : `Android/data` est fermé aux autres applis, mais le jeu publie son dossier avec un `DocumentsProvider`. L'utilisateur l'autorise une fois et l'appli n'a accès à aucun autre fichier du téléphone.
 
 Aucun mod n'est inclus dans l'appli : tout est téléchargé à la source, avec le crédit aux auteurs.

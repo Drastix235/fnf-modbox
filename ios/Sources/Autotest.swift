@@ -21,11 +21,22 @@ enum Autotest {
         try? FileManager.default.removeItem(at: docs.appendingPathComponent("autotest.txt"))
     }
 
+    /// Vérifie que décocher puis recocher un mod met sa fiche de côté puis la remet.
+    static func toggles() -> Bool {
+        let s = ModStore.shared
+        let state = { s.installed().first?["on"] as? Bool }
+        guard let f = s.installed().first?["folder"] as? String, state() == true else { return false }
+        try? s.setEnabled([f], false)
+        let off = state() == false && s.installed().first?["toggle"] as? Bool == true
+        try? s.setEnabled([f], true)
+        return off && state() == true
+    }
+
     static func start() {
         guard let (modId, fileId) = mod else { return }
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         JobManager.shared.onFinish = { j in
-            let txt = (j.state == "done" ? "OK " : "ERR ") + j.message
+            let txt = (j.state == "done" && toggles() ? "OK " : "ERR ") + j.message
             try? txt.write(to: docs.appendingPathComponent("autotest.txt"), atomically: true, encoding: .utf8)
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {

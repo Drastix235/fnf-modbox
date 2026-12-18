@@ -68,7 +68,9 @@ final class ModStore {
             return kids.filter { !$0.lastPathComponent.hasPrefix(".") && Files.isDir($0) }
                 .sorted { $0.lastPathComponent.lowercased() < $1.lastPathComponent.lowercased() }
                 .map { k -> [String: Any] in
-                    var o: [String: Any] = ["folder": k.lastPathComponent]
+                    let on = fm.fileExists(atPath: k.appendingPathComponent(Installer.meta).path)
+                    let off = fm.fileExists(atPath: k.appendingPathComponent(Self.metaOff).path)
+                    var o: [String: Any] = ["folder": k.lastPathComponent, "on": on, "toggle": on || off]
                     if let d = try? Data(contentsOf: k.appendingPathComponent(".modbox.json")),
                        let info = try? JSONSerialization.jsonObject(with: d) { o["info"] = info }
                     return o
@@ -79,6 +81,22 @@ final class ModStore {
     func delete(folder: String) {
         guard !folder.isEmpty, !folder.contains("/"), !folder.hasPrefix(".") else { return }
         _ = try? withMods { dir in try FileManager.default.removeItem(at: dir.appendingPathComponent(folder, isDirectory: true)) }
+    }
+
+    /// Le jeu ignore tout dossier sans _polymod_meta.json : désactiver un mod, c'est renommer cette fiche.
+    static let metaOff = Installer.meta + ".off"
+    func setEnabled(_ folders: [String], _ on: Bool) throws {
+        try withMods { dir in
+            let fm = FileManager.default
+            for f in folders where !f.isEmpty && !f.contains("/") && !f.hasPrefix(".") {
+                let mod = dir.appendingPathComponent(f, isDirectory: true)
+                let from = mod.appendingPathComponent(on ? Self.metaOff : Installer.meta)
+                let to = mod.appendingPathComponent(on ? Installer.meta : Self.metaOff)
+                guard fm.fileExists(atPath: from.path) else { continue } // déjà dans le bon état
+                try? fm.removeItem(at: to)
+                try fm.moveItem(at: from, to: to)
+            }
+        }
     }
 
     func engines() -> [[String: Any]] {

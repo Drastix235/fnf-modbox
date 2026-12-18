@@ -97,6 +97,12 @@ final class WebViewController: UIViewController, WKScriptMessageHandler, WKUIDel
         case "deleteMod":
             ModStore.shared.delete(folder: str("folder"))
             push(["installed": ModStore.shared.installed()])
+        case "setModsEnabled":
+            var patch: [String: Any] = [:]
+            do { try ModStore.shared.setEnabled((b["folders"] as? [String]) ?? [], (b["on"] as? Bool) ?? true) }
+            catch { patch["modsError"] = error.localizedDescription }
+            patch["installed"] = ModStore.shared.installed()
+            push(patch)
         case "openUrl":
             if let u = URL(string: str("url")), u.scheme == "https" { UIApplication.shared.open(u) }
         default: break

@@ -175,6 +175,38 @@ public final class GameFolder {
         prefs().edit().remove("mod:" + folder).apply();
     }
 
+    /** Fiche mise de côté : le jeu ignore tout dossier sans _polymod_meta.json. */
+    static final String META_OFF = ModInstaller.META + ".off";
+
+    /**
+     * Active ou désactive un mod en remettant ou en mettant de côté sa fiche (le dossier du jeu ne permet pas
+     * de renommer). La copie est écrite avant de supprimer l'original : la fiche n'est jamais perdue.
+     */
+    static void setEnabled(String folder, boolean on) throws IOException {
+        Uri tree = tree();
+        String mods = tree == null ? null : modsId(tree, false);
+        String[] m = mods == null ? null : list(tree, mods).get(folder);
+        if (m == null) throw new IOException("Mod introuvable : " + folder);
+        String fromName = on ? META_OFF : ModInstaller.META, toName = on ? ModInstaller.META : META_OFF;
+        Map<String, String[]> kids = list(tree, m[0]);
+        String[] from = kids.get(fromName), to = kids.get(toName);
+        if (from == null) return; // déjà dans le bon état
+        java.io.ByteArrayOutputStream data = new java.io.ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        try (InputStream in = cr().openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree, from[0]))) {
+            if (in == null) throw new IOException("Fiche du mod illisible");
+            while ((n = in.read(buf)) > 0) data.write(buf, 0, n);
+        }
+        if (to != null) delete(tree, to[0]);
+        String id = create(tree, m[0], "application/octet-stream", toName);
+        try (OutputStream out = cr().openOutputStream(DocumentsContract.buildDocumentUriUsingTree(tree, id), "w")) {
+            if (out == null) throw new IOException("Écriture impossible dans le dossier du jeu");
+            data.writeTo(out);
+        }
+        delete(tree, from[0]);
+    }
+
     /** Relit la liste des mods (à appeler hors du fil d'affichage). Renvoie vrai si elle a changé. */
     static boolean refresh() {
         JSONArray a = new JSONArray();
@@ -185,6 +217,9 @@ public final class GameFolder {
                 for (Map.Entry<String, String[]> e : list(tree, mods).entrySet()) {
                     if (!"d".equals(e.getValue()[1]) || e.getKey().startsWith(".")) continue;
                     JSONObject o = new JSONObject().put("folder", e.getKey());
+                    Map<String, String[]> kids = list(tree, e.getValue()[0]);
+                    boolean on = kids.containsKey(ModInstaller.META);
+                    o.put("on", on).put("toggle", on || kids.containsKey(META_OFF));
                     String info = prefs().getString("mod:" + e.getKey(), "");
                     if (!info.isEmpty()) o.put("info", new JSONObject(info));
                     a.put(o);
