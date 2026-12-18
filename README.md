@@ -2,97 +2,100 @@
 
 <img src="docs/icon.png" width="96" align="right" alt="">
 
-**Site : https://drastix235.github.io/fnf-modbox/**
+**Website: https://drastix235.github.io/fnf-modbox/**
 
-Appli **Android et iPhone** qui sert de catalogue et d'installateur de mods pour le **jeu officiel** [Friday Night Funkin'](https://play.google.com/store/apps/details?id=me.funkin.fnf) ([iPhone](https://apps.apple.com/fr/app/friday-night-funkin-mobile/id6740428530)). On joue en appuyant directement sur les **flèches** : c'est le réglage de base du jeu.
+An **Android and iPhone** app that serves as a mod catalog and installer for the **official** [Friday Night Funkin'](https://play.google.com/store/apps/details?id=me.funkin.fnf) game ([iPhone](https://apps.apple.com/app/id6740428530)). You play by tapping the **arrows** directly: that's the game's default control scheme.
 
-## 📥 Télécharger
+> The app's interface is in French for now. This page gives the French button names with their English meaning.
 
-| | Fichier | Systèmes |
+## 📥 Download
+
+| | File | Systems |
 |---|---|---|
-| 🤖 **Android** | **[FNF-ModBox.apk](https://github.com/Drastix235/fnf-modbox/releases/latest/download/FNF-ModBox.apk)** | Android 8 à 17 (un seul APK pour toutes les versions) |
-| 🍎 **iPhone / iPad** | **[FNF-ModBox-iOS.ipa](https://github.com/Drastix235/fnf-modbox/releases/latest/download/FNF-ModBox-iOS.ipa)** | iOS 15 ou plus, via SideStore, AltStore ou Sideloadly |
+| 🤖 **Android** | **[FNF-ModBox.apk](https://github.com/Drastix235/fnf-modbox/releases/latest/download/FNF-ModBox.apk)** | Android 8 to 17 (a single APK for every version) |
+| 🍎 **iPhone / iPad** | **[FNF-ModBox-iOS.ipa](https://github.com/Drastix235/fnf-modbox/releases/latest/download/FNF-ModBox-iOS.ipa)** | iOS 15 or later, with SideStore, AltStore or Sideloadly |
 
 ### Android
 
-1. Ouvre le fichier sur ton téléphone Android (8.0 à 17) et accepte « Installer des applis inconnues ».
-2. Dans l'appli, suis la « Mise en route » : installer Friday Night Funkin' (Play Store, gratuit), le lancer une fois, puis **Connecter** son dossier (« Utiliser ce dossier »).
-3. Choisis un mod, appuie sur **Installer**, puis sur **▶ Jouer**. Si le jeu tournait déjà, ferme-le et rouvre-le : il charge les mods au démarrage.
+1. Open the file on your Android phone (8.0 to 17) and allow installing unknown apps.
+2. In the app, follow the setup guide ("Mise en route"): install Friday Night Funkin' (Play Store, free), launch it once, then tap **Connecter** (Connect) to link its folder ("Use this folder").
+3. Pick a mod, tap **Installer** (Install), then **▶ Jouer** (Play). If the game was already running, close and reopen it: it loads mods at startup.
 
 ### iPhone
 
-Apple n'accepte pas ce genre d'appli sur l'App Store : on l'installe en « sideload ».
+Apple doesn't accept this kind of app on the App Store, so you have to sideload it.
 
-1. Installe [SideStore](https://sidestore.io) ou [AltStore](https://altstore.io) (ou [Sideloadly](https://sideloadly.io) sur PC).
-2. Installe `FNF-ModBox-iOS.ipa` avec cet outil, et [Friday Night Funkin'](https://apps.apple.com/fr/app/friday-night-funkin-mobile/id6740428530) depuis l'App Store (iOS 16 ou plus).
-3. Lance le jeu une fois. Dans FNF ModBox, appuie sur **Choisir** et sélectionne *Sur mon iPhone › Friday Night Funkin' › mods*.
-4. Installe les mods puis ouvre le jeu pour jouer.
+1. Install [SideStore](https://sidestore.io) or [AltStore](https://altstore.io) (or [Sideloadly](https://sideloadly.io) on a PC).
+2. Use that tool to install `FNF-ModBox-iOS.ipa`, and get [Friday Night Funkin'](https://apps.apple.com/app/id6740428530) from the App Store (iOS 16 or later).
+3. Launch the game once. In FNF ModBox, tap **Choisir** (Choose) and select *On My iPhone › Friday Night Funkin' › mods*.
+4. Install your mods, then open the game to play.
 
-Sur iPhone, les `.zip` et les `.7z` de moins de 150 Mo sont gérés. Les `.rar` et les ports Android ne le sont pas. Avec un identifiant Apple gratuit, l'appli est à re-signer tous les 7 jours (SideStore / AltStore le font tout seuls).
+On iPhone, `.zip` files and `.7z` files under 150 MB are supported. `.rar` files and Android ports are not. With a free Apple ID, the app has to be re-signed every 7 days (SideStore / AltStore do it automatically).
 
-## Fonctions
+## Features
 
-- **Catalogue** : mods de la catégorie *Base Game Mod Folders* de GameBanana (populaires, mieux notés, nouveautés), gros mods (ports), ports Android, recherche.
-- **Compatibilité, vérifiée avant de télécharger** : l'appli lit la liste du contenu de l'archive (API GameBanana `RawFileList`), puis va lire la fiche du mod (`_polymod_meta.json`) au milieu du `.zip` avec une requête partielle. Elle indique :
-  - ✅ Version mobile / Compatible : mod du jeu officiel, fait pour la bonne version ;
-  - ❌ Fait pour FNF 0.x : le jeu refuserait ce mod (la 0.8 n'accepte que les mods 0.8) ;
-  - ❌ Mod Psych Engine, jeu PC… : pas pour le jeu officiel.
-  Elle met en avant le meilleur fichier avec un badge « ★ Recommandé » (la version « mobile » quand elle existe).
-- **Installation en un clic** : elle télécharge le fichier depuis GameBanana, le décompresse (`.zip`, `.7z`, `.rar` RAR4), trouve le dossier du mod quelle que soit la façon dont l'auteur l'a rangé, puis le copie dans `mods/` du jeu.
-- **Cocher / décocher** : dans « Mes mods », un interrupteur par mod. Décocher met de côté sa fiche (`_polymod_meta.json` → `.off`), et le jeu ignore alors le dossier : rien n'est supprimé.
-- **Dossier du jeu sur Android** : `Android/data` est fermé aux autres applis, mais le jeu publie son dossier avec un `DocumentsProvider`. L'utilisateur l'autorise une fois et l'appli n'a accès à aucun autre fichier du téléphone.
+- **Catalog**: mods from GameBanana's *Base Game Mod Folders* category (popular, top rated, new), big mods (ports), Android ports, and search.
+- **Compatibility checked before downloading**: the app reads the archive's file list (GameBanana `RawFileList` API), then reads the mod's metadata (`_polymod_meta.json`) from inside the `.zip` with a partial request. It shows:
+  - ✅ Mobile version / Compatible: a mod for the official game, made for the right version;
+  - ❌ Made for FNF 0.x: the game would reject this mod (0.8 only accepts 0.8 mods);
+  - ❌ Psych Engine mod, PC game…: not for the official game.
 
-Aucun mod n'est inclus dans l'appli : tout est téléchargé à la source, avec le crédit aux auteurs.
+  It highlights the best file with a "★ Recommandé" (Recommended) badge, choosing the "mobile" version when there is one.
+- **One-tap install**: it downloads the file from GameBanana, extracts it (`.zip`, `.7z`, `.rar` RAR4), finds the mod folder however the author organized it, then copies it into the game's `mods/` folder.
+- **Turn mods on and off**: "Mes mods" (My mods) has a switch for each mod. Turning one off sets its metadata file aside (`_polymod_meta.json` → `.off`), so the game ignores the folder: nothing is deleted.
+- **Game folder on Android**: `Android/data` is closed to other apps, but the game exposes its folder through a `DocumentsProvider`. You grant access once, and the app can't reach any other file on the phone.
 
-## Compiler
+No mods are bundled with the app: everything is downloaded from the source, with credit to the authors.
 
-Sans Gradle, avec le SDK dans `C:/claude/android-sdk` (build-tools 37, android.jar API 37 = Android 17) et le JDK :
+## Building
+
+Without Gradle, using the SDK in `C:/claude/android-sdk` (build-tools 37, android.jar API 37 = Android 17) and the JDK:
 
 ```bash
 bash android/build.sh            # -> FNF-ModBox.apk
 bash android/build.sh --install  # + adb install
 ```
 
-Bibliothèques dans `android/libs` (Maven Central) : commons-compress 1.21 + xz 1.9 (zip/7z), junrar 7.5.5 + slf4j-api 1.7.36 (rar).
+Libraries in `android/libs` (Maven Central): commons-compress 1.21 + xz 1.9 (zip/7z), junrar 7.5.5 + slf4j-api 1.7.36 (rar).
 
-Contrainte de compilation : pas de classes internes, anonymes ni de lambdas en Java (d8 plante avec le JDK 25) : uniquement des classes de premier niveau.
+Build constraint: no inner classes, anonymous classes or lambdas in Java (d8 crashes with JDK 25), only top-level classes.
 
 ### iOS
 
-`ios/` contient l'appli Swift : un `WKWebView` qui affiche la même interface (`android/assets/web`) et un pont (`ios/Resources/Bridge.js`) qui imite `window.Native`. Elle est compilée par GitHub Actions sur macOS (`.github/workflows/ios.yml`, projet généré par XcodeGen depuis `ios/project.yml`) :
+`ios/` contains the Swift app: a `WKWebView` that displays the same interface (`android/assets/web`) and a bridge (`ios/Resources/Bridge.js`) that mimics `window.Native`. GitHub Actions builds it on macOS (`.github/workflows/ios.yml`, with the project generated by XcodeGen from `ios/project.yml`):
 
-- IPA non signée (artefact `FNF-ModBox-iOS`) ;
-- test dans le simulateur iOS : installation réelle d'un petit mod (Time Bar) depuis GameBanana, plus des captures (artefact `captures-simulateur`).
+- unsigned IPA (`FNF-ModBox-iOS` artifact);
+- iOS simulator test: a real install of a small mod (Time Bar) from GameBanana, plus screenshots (`captures-simulateur` artifact).
 
-Bibliothèques : ZIPFoundation (MIT), SWCompression 4.8.7 + BitByteData 2.0.4 (MIT, versions figées pour garder iOS 15).
+Libraries: ZIPFoundation (MIT), SWCompression 4.8.7 + BitByteData 2.0.4 (MIT, versions pinned to keep iOS 15 support).
 
-## Tester l'interface sur PC
+## Testing the interface on a PC
 
 ```bash
-python tools/devserver.py 8790   # http://127.0.0.1:8790, relaie l'API GameBanana
+python tools/devserver.py 8790   # http://127.0.0.1:8790, proxies the GameBanana API
 ```
 
-Ajoute `#ios` à l'adresse pour voir la variante iPhone.
+Add `#ios` to the address to see the iPhone variant.
 
-## Icône
+## Icon
 
-`python tools/make_icon.py` régénère l'icône à partir de `tools/icon-source.webp` : icône adaptative Android (fond, premier plan, monochrome), icône iOS 1024 px et `docs/icon.png`.
+`python tools/make_icon.py` regenerates the icon from `tools/icon-source.webp`: Android adaptive icon (background, foreground, monochrome), 1024 px iOS icon and `docs/icon.png`.
 
-## Page de téléchargement
+## Download page
 
-`docs/` est publié par GitHub Pages.
+`docs/` is published with GitHub Pages.
 
 ## Structure
 
-- `android/src/…/Bridge.java` : ce que la page peut demander au téléphone (`window.Native`)
-- `JobManager` / `JobWorker` / `DownloadService` : file de téléchargements avec une notification de progression
-- `Extract` / `ModInstaller` : décompression sécurisée et repérage du dossier de mod
-- `GameFolder` : accès au dossier `mods/` du jeu officiel (Storage Access Framework)
-- `android/assets/web/` : l'interface commune Android / iPhone (HTML/CSS/JS)
-- `ios/Sources/` : `WebViewController` (pont), `JobManager` (téléchargements), `Installer` (décompression + repérage du mod), `ModStore` (dossier choisi dans Fichiers)
+- `android/src/…/Bridge.java`: what the page can ask the phone to do (`window.Native`)
+- `JobManager` / `JobWorker` / `DownloadService`: download queue with a progress notification
+- `Extract` / `ModInstaller`: safe extraction and mod folder detection
+- `GameFolder`: access to the official game's `mods/` folder (Storage Access Framework)
+- `android/assets/web/`: interface shared by Android and iPhone (HTML/CSS/JS)
+- `ios/Sources/`: `WebViewController` (bridge), `JobManager` (downloads), `Installer` (extraction + mod detection), `ModStore` (folder chosen in Files)
 
-## Crédits
+## Credits
 
-- Mods : leurs auteurs sur [GameBanana](https://gamebanana.com/games/8694). L'appli ne contient aucun mod, elle les télécharge à la source.
-- Jeu : [Friday Night Funkin'](https://github.com/FunkinCrew/Funkin), par The Funkin' Crew. FNF ModBox n'est pas une appli officielle.
-- Bibliothèques : Apache Commons Compress (Apache 2.0), XZ for Java (domaine public), junrar (licence UnRAR), SLF4J (MIT), [7-Zip-JBinding-4Android](https://github.com/omicronapps/7-Zip-JBinding-4Android) (LGPL 2.1), ZIPFoundation (MIT), SWCompression (MIT).
+- Mods: their authors on [GameBanana](https://gamebanana.com/games/8694). The app contains no mods, it downloads them from the source.
+- Game: [Friday Night Funkin'](https://github.com/FunkinCrew/Funkin), by The Funkin' Crew. FNF ModBox is not an official app.
+- Libraries: Apache Commons Compress (Apache 2.0), XZ for Java (public domain), junrar (UnRAR license), SLF4J (MIT), [7-Zip-JBinding-4Android](https://github.com/omicronapps/7-Zip-JBinding-4Android) (LGPL 2.1), ZIPFoundation (MIT), SWCompression (MIT).
