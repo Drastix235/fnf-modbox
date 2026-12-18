@@ -3,7 +3,11 @@
    (Java sur Android, pont Swift sur iPhone : voir ios/Bridge.js). */
 
 const GB = 'https://gamebanana.com/apiv11/';
-const CAT_PSYCH = 28367;
+// Catégories GameBanana des mods pour le jeu officiel (« Base Game Mod Folders » et sa sous-catégorie « Ports »).
+const CATS = { base: 29202, ports: 43775 };
+const GAME = "Friday Night Funkin'";
+const META = '_polymod_meta.json';
+const STORE = { android: 'https://play.google.com/store/apps/details?id=me.funkin.fnf', ios: 'https://apps.apple.com/fr/app/friday-night-funkin-mobile/id6740428530' };
 const PER_PAGE = 20;
 
 /* ---------- pont natif (ou faux pont pour tester dans un navigateur PC) ---------- */
@@ -29,6 +33,18 @@ function get(url) {
 }
 const getJson = url => get(url).then(t => JSON.parse(t));
 
+/** Octets d'un morceau de fichier GameBanana : { total, bytes }. */
+function getRange(fileId, range) {
+  return new Promise((resolve, reject) => {
+    const id = cbSeq++;
+    pending.set(id, { resolve, reject });
+    N.getRange(String(fileId), range, id);
+  }).then(t => {
+    const i = t.indexOf('|');
+    return { total: +t.slice(0, i), bytes: Uint8Array.from(atob(t.slice(i + 1)), c => c.charCodeAt(0)) };
+  });
+}
+
 function makeDevBridge() {
   // Utilisé seulement hors Android (serveur de test local avec /proxy).
   const prefs = {};
@@ -37,17 +53,17 @@ function makeDevBridge() {
       fetch('/proxy?url=' + encodeURIComponent(url)).then(r => r.ok ? r.text().then(t => __cb(id, true, t))
         : __cb(id, false, 'HTTP ' + r.status)).catch(e => __cb(id, false, String(e)));
     },
+    getRange(fileId, range, id) {
+      fetch('/range?id=' + fileId + '&r=' + range).then(r => r.text().then(t => __cb(id, r.ok, t))).catch(e => __cb(id, false, String(e)));
+    },
     platform: () => (location.hash.includes('ios') ? 'ios' : 'android'),
-    hasStorage: () => true, requestStorage() {}, canInstallApks: () => true, requestApkInstall() {},
-    engines: () => JSON.stringify([
-      { id: 'psych073', label: 'Psych Engine 0.7.3', note: 'Recommandé : la grande majorité des mods Psych de GameBanana sont faits pour la 0.7.x.', installed: true, mods: '/storage/emulated/0/.PsychMobile0.7.3/mods', ready: true },
-      { id: 'psych104', label: 'Psych Engine 1.0.4', note: 'Version récente (bêta mobile).', installed: false, mods: '/storage/emulated/0/.PsychMobile1.0.4/mods', ready: false }]),
+    hasStorage: () => !location.hash.includes('setup'), requestStorage() {}, canInstallApks: () => true, requestApkInstall() {},
+    engines: () => JSON.stringify([{ id: 'funkin', label: GAME, version: location.hash.includes('setup') ? '' : '0.8.8', installed: !location.hash.includes('setup'), ready: true, mods: GAME + ' › mods' }]),
     getPref: k => prefs[k] || '', setPref(k, v) { prefs[k] = v; },
-    installMod: () => 1, installEngine: () => 1,
+    installMod: () => 1,
     jobs: () => location.hash.includes('demo-jobs') ? JSON.stringify([
-      { id: 3, kind: 'mod', title: 'Shucks V2 (Reconstruction)', image: 'https://images.gamebanana.com/img/ss/mods/220-90_6544f3de8f4d2.jpg', state: 'download', message: 'Téléchargement depuis GameBanana', total: 412e6, done: 268e6 },
-      { id: 2, kind: 'mod', title: 'Snoopy Jank Build', image: '', state: 'done', message: 'Installé dans Psych Engine 0.7.3 : Snoopy mod', total: 1, done: 1 },
-      { id: 1, kind: 'engine', title: 'Psych Engine 0.7.3 (Android)', image: '', state: 'done', message: 'Installé', total: 1, done: 1 }]) : '[]', cancel() {}, clearFinished() {}, openApk() {},
+      { id: 3, kind: 'mod', title: 'VS Sonic.EXE V-Slice Port', image: '', state: 'download', message: 'Téléchargement depuis GameBanana', total: 692e6, done: 431e6 },
+      { id: 2, kind: 'mod', title: 'QT: Rewired', image: '', state: 'done', message: 'Installé : QT Rewired. Ferme puis rouvre le jeu pour y jouer.', total: 1, done: 1 }]) : '[]', cancel() {}, clearFinished() {}, openApk() {},
     keepScreenOn() {}, installed: () => '[]', deleteMod: () => true, launchEngine: () => true,
     openUrl(u) { window.open(u); }, freeSpace: () => String(8e9),
   };
@@ -97,9 +113,8 @@ function htmlToText(html) {
 
 /* ---------- état ---------- */
 const state = {
-  tab: 'catalog', src: 'psych', sort: 'Generic_MostViewed', query: '',
+  tab: 'catalog', src: 'base', sort: 'Generic_MostViewed', query: '',
   page: 0, loading: false, done: false, seen: new Set(),
-  engine: N.getPref('engine') || 'psych073',
   installedIds: new Set(),
 };
 
@@ -157,31 +172,30 @@ window.onNativeResume = () => {
   if (state.tab === 'installed') renderInstalled();
 };
 
-/* ---------- moteurs ---------- */
-function engines() { try { return JSON.parse(N.engines()); } catch { return []; } }
-function currentEngine() {
-  const all = engines();
-  return all.find(e => e.id === state.engine) || all[0];
-}
+/* ---------- jeu officiel ---------- */
+function game() { try { return JSON.parse(N.engines())[0] || {}; } catch { return {}; } }
+/** Version du jeu (« 0.8 »). Sur iPhone une appli ne peut pas la lire : on suppose la version mobile actuelle. */
+function gameMinor() { return (/^(\d+\.\d+)/.exec(game().version || '') || [])[1] || '0.8'; }
+function openStore() { N.setPref('storeOpened', '1'); N.openUrl(IOS ? STORE.ios : STORE.android); setTimeout(renderSetup, 800); }
 function refreshInstalledIds() {
   state.installedIds = new Set();
   try {
-    for (const m of JSON.parse(N.installed(state.engine))) if (m.info?.modId) state.installedIds.add(+m.info.modId);
+    for (const m of JSON.parse(N.installed('funkin'))) if (m.info?.modId) state.installedIds.add(+m.info.modId);
   } catch {}
 }
 
 /* ---------- mise en route (en haut du catalogue) ---------- */
 function renderSetup() {
-  const e = currentEngine();
-  const storage = N.hasStorage();
+  const g = game(), storage = N.hasStorage(), launched = storage || N.getPref('launched') === '1';
+  const did = () => { N.setPref('launched', '1'); renderSetup(); };
   const steps = IOS ? [
-    { done: storage || N.getPref('iosEngine') === '1', t: 'Installer Psych Engine sur iPhone', s: "Le jeu dans lequel les mods se lancent (à installer avec SideStore, AltStore ou Sideloadly).", btn: 'Comment ?', act: openIosGuide },
-    { done: storage || N.getPref('iosLaunched') === '1', t: 'Lancer Psych Engine une fois', s: 'Il crée son dossier « mods » au premier démarrage.', btn: "C'est fait", act: () => { N.setPref('iosLaunched', '1'); renderSetup(); } },
-    { done: storage, t: 'Choisir le dossier des mods', s: 'Dans Fichiers : Sur mon iPhone › Psych Engine › mods.', btn: 'Choisir', act: () => N.requestStorage() },
+    { done: storage || N.getPref('storeOpened') === '1', t: 'Installer ' + GAME, s: "Le jeu officiel, gratuit sur l'App Store.", btn: 'App Store', act: openStore },
+    { done: launched, t: 'Lancer le jeu une fois', s: 'Il crée son dossier « mods » au premier démarrage.', btn: "C'est fait", act: did },
+    { done: storage, t: 'Choisir le dossier des mods', s: `Dans Fichiers : Sur mon iPhone › ${GAME} › mods.`, btn: 'Choisir', act: () => N.requestStorage() },
   ] : [
-    { done: e?.installed, t: 'Installer le moteur ' + (e?.label || ''), s: 'Le jeu dans lequel les mods se lancent.', btn: 'Installer', act: () => startEngineInstall(e.id) },
-    { done: storage, t: "Autoriser l'accès aux fichiers", s: 'Pour ranger les mods au bon endroit.', btn: 'Autoriser', act: () => N.requestStorage() },
-    { done: e?.installed && e?.ready && N.getPref('launched_' + e.id) === '1', t: 'Lancer le moteur une fois', s: 'Il prépare ses dossiers au premier démarrage.', btn: 'Lancer', act: () => { if (!launch(e.id)) toast("Installe d'abord le moteur"); } },
+    { done: g.installed, t: 'Installer ' + GAME, s: 'Le jeu officiel, gratuit sur le Play Store.', btn: 'Play Store', act: openStore },
+    { done: g.installed && launched, t: 'Lancer le jeu une fois', s: 'Il prépare ses dossiers au premier démarrage.', btn: 'Lancer', act: () => { if (!launch()) toast("Installe d'abord le jeu"); } },
+    { done: storage, t: 'Connecter le dossier du jeu', s: 'Dans la fenêtre qui s\'ouvre, appuie sur « Utiliser ce dossier ».', btn: 'Connecter', act: connect },
   ];
   const box = $('#setup');
   if (steps.every(s => s.done)) { box.innerHTML = ''; return; }
@@ -192,19 +206,16 @@ function renderSetup() {
   box.querySelectorAll('[data-step]').forEach(b => (b.onclick = steps[+b.dataset.step].act));
 }
 
-function startEngineInstall(id) {
-  if (IOS) return openIosGuide();
-  N.installEngine(id);
-  toast('Téléchargement du moteur lancé (~400 Mo)');
-  pollJobs();
-  showTab('jobs');
+function connect() {
+  if (!IOS && !game().installed) { toast("Installe d'abord " + GAME + ' (Play Store)'); return; }
+  N.requestStorage();
 }
 
 /* ---------- catalogue ---------- */
 function catalogUrl(page) {
-  if (state.src === 'psych' || state.src === 'search') {
+  if (CATS[state.src] || state.src === 'search') {
     const name = state.src === 'search' ? '&_aFilters%5BGeneric_Name%5D=' + encodeURIComponent('contains,' + state.query) : '';
-    return `${GB}Mod/Index?_nPage=${page}&_nPerpage=${PER_PAGE}&_aFilters%5BGeneric_Category%5D=${CAT_PSYCH}${name}&_sSort=${state.sort}`;
+    return `${GB}Mod/Index?_nPage=${page}&_nPerpage=${PER_PAGE}&_aFilters%5BGeneric_Category%5D=${CATS[state.src] || CATS.base}${name}&_sSort=${state.sort}`;
   }
   return searchUrl(state.query, page);
 }
@@ -217,11 +228,11 @@ function searchUrl(q, page) {
 function quickCompat(rec) {
   const sub = (rec._aSubCategory?._sName || '') + ' ' + (rec._aRootCategory?._sName || '');
   const name = rec._sName || '';
-  if (/android|mobile|\bapk\b/i.test(name)) return ['ok', 'Mobile'];
-  if (state.src === 'psych' || state.src === 'search' || /psych/i.test(sub)) return ['ok', 'Psych'];
+  if (/android|mobile|\bapk\b/i.test(name) && !/psych/i.test(sub)) return ['ok', 'Mobile'];
+  if (/psych/i.test(sub)) return ['bad', 'Psych'];
   if (/codename/i.test(sub)) return ['bad', 'Codename'];
   if (/executable/i.test(sub)) return ['bad', 'PC'];
-  if (/base game/i.test(sub)) return ['warn', 'V-Slice'];
+  if (CATS[state.src] || state.src === 'search' || /base/i.test(sub)) return ['ok', 'Jeu officiel'];
   if (/legacy/i.test(sub)) return ['warn', 'Ancien'];
   return ['warn', 'À vérifier'];
 }
@@ -230,7 +241,7 @@ function resetCatalog() {
   state.page = 0; state.done = false; state.seen = new Set();
   $('#grid').innerHTML = '<div class="skel"></div>'.repeat(6);
   $('#more').textContent = '';
-  $('#sorts').hidden = !(state.src === 'psych' || state.src === 'search');
+  $('#sorts').hidden = !(CATS[state.src] || state.src === 'search');
   loadMore();
 }
 
@@ -306,86 +317,95 @@ $('#searchForm').onsubmit = e => {
   const q = $('#search').value.trim();
   $('#search').blur();
   const sb = $('#srcSearch'), sa = $('#srcSearchAll');
-  if (!q) { sb.hidden = sa.hidden = true; document.querySelector('[data-src=psych]').click(); return; }
+  if (!q) { sb.hidden = sa.hidden = true; document.querySelector('[data-src=base]').click(); return; }
   state.query = q;
   sb.hidden = sa.hidden = false;
-  sb.textContent = '« ' + q + ' » dans Psych';
+  sb.textContent = '« ' + q + ' » pour le jeu officiel';
   sb.click();
 };
 
 /* ---------- analyse de compatibilité d'un fichier ---------- */
-const MARKERS = new Set(['data', 'songs', 'images', 'characters', 'weeks', 'stages', 'scripts', 'music', 'sounds',
-  'shaders', 'videos', 'custom_events', 'custom_notetypes', 'fonts', 'portraits', 'dialogue']);
-
-/** Même logique que ModInstaller.java, appliquée à la liste des fichiers de l'archive (sans la télécharger). */
+/** Dossiers de mod du jeu officiel dans l'archive (ceux qui contiennent _polymod_meta.json). Même logique que ModInstaller.java. */
 function analyzeList(paths) {
-  const kids = new Map(); // dossier -> Map(enfant -> estDossier)
-  let hasExe = false, hasApk = false, hasDll = false;
+  let hasExe = false, hasApk = false, psych = false;
+  const roots = [];
   for (let p of paths) {
     p = p.replace(/\\/g, '/').replace(/^\/+/, '');
-    if (!p || p.startsWith('__MACOSX')) continue;
+    if (!p || /(^|\/)__MACOSX\//.test(p)) continue;
     const l = p.toLowerCase();
     if (l.endsWith('.exe')) hasExe = true;
     if (l.endsWith('.apk')) hasApk = true;
-    if (l.endsWith('.dll')) hasDll = true;
-    const seg = p.split('/').filter(Boolean);
-    for (let i = 0; i < seg.length; i++) {
-      const dir = seg.slice(0, i).join('/');
-      if (!kids.has(dir)) kids.set(dir, new Map());
-      const m = kids.get(dir);
-      const isDir = i < seg.length - 1 || p.endsWith('/');
-      if (!m.has(seg[i]) || isDir) m.set(seg[i], isDir);
-    }
+    if (/(^|\/)(pack\.json|weeks\/[^/]+\.json|custom_events\/.*)$/.test(l)) psych = true;
+    if (p === META || p.endsWith('/' + META)) roots.push(p.slice(0, -META.length - 1));
   }
-  const score = dir => {
-    let n = 0;
-    for (const [k, isDir] of kids.get(dir) || []) {
-      const l = k.toLowerCase();
-      if (l === 'pack.json') n += 3;
-      else if (isDir && (l === 'weeks' || l === 'songs')) n += 2;
-      else if (isDir && MARKERS.has(l)) n++;
-    }
-    return n;
-  };
-  const roots = [];
-  const walk = (dir, depth, ex, min) => {
-    if (depth > 6) return;
-    const under = ex && /(^|\/)assets(\/|$)/i.test(dir);
-    if (!under && score(dir) >= min) { roots.push(dir); return; }
-    for (const [k, isDir] of kids.get(dir) || []) if (isDir) walk(dir ? dir + '/' + k : k, depth + 1, ex, min);
-  };
-  walk('', 0, hasExe, 3);
-  let small = false;
-  if (!roots.length && !hasExe) { walk('', 0, false, 1); small = roots.length > 0; }
-  return { roots, hasExe, hasApk, hasDll, small };
+  // Un mod rangé dans un autre mod n'est pas un mod à part.
+  const top = roots.filter(a => !roots.some(b => b !== a && (b === '' || a.startsWith(b + '/'))));
+  return { roots: top, hasExe, hasApk, psych };
 }
 
-function verdict(file, list, cat) {
+/** Lit « api_version » dans la fiche du mod, au milieu du .zip, sans télécharger le .zip entier. */
+async function readApiVersion(fileId) {
+  let { total, bytes: d } = await getRange(fileId, '-65536');
+  let dv = new DataView(d.buffer), e = d.length - 22;
+  while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) return null;
+  const size = dv.getUint32(e + 12, true), off = dv.getUint32(e + 16, true);
+  let p = off - (total - d.length);
+  if (p < 0) {
+    if (size > 3e6) return null;
+    d = (await getRange(fileId, off + '-' + (off + size - 1))).bytes; dv = new DataView(d.buffer); p = 0;
+  }
+  const dec = new TextDecoder();
+  while (p + 46 <= d.length && dv.getUint32(p, true) === 0x02014b50) {
+    const method = dv.getUint16(p + 10, true), cs = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true),
+      skip = dv.getUint16(p + 30, true) + dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+    const name = dec.decode(d.subarray(p + 46, p + 46 + nl));
+    if (name.endsWith(META) && !name.startsWith('__MACOSX')) {
+      const b = (await getRange(fileId, lo + '-' + (lo + 30 + nl + cs + 1024))).bytes, v = new DataView(b.buffer);
+      const at = 30 + v.getUint16(26, true) + v.getUint16(28, true);
+      let raw = b.subarray(at, at + cs);
+      if (method === 8) raw = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+      return (/"api_version"\s*:\s*"\s*v?(\d+\.\d+[^"]*)/.exec(dec.decode(raw)) || [])[1] || null;
+    }
+    p += 46 + nl + skip;
+  }
+  return null;
+}
+/** Même règle que le jeu : la 0.8 n'accepte que les mods 0.8, et aucun jeu n'accepte un mod plus récent que lui. */
+function versionOk(api) {
+  const num = v => { const [a, b] = v.split('.').map(Number); return a * 1000 + b; };
+  const g = num(gameMinor()), m = num(api);
+  return g === 8 ? m === 8 : m <= g;
+}
+
+function verdict(file, list, api) {
   const name = file._sFile.toLowerCase();
   const ext = name.split('.').pop();
-  const catName = cat?._sName || '';
   if (IOS) {
     if (ext === 'apk') return { lvl: 'bad', label: '❌ Appli Android', how: "C'est un .apk : ça ne marche que sur Android.", score: 0 };
     if (ext === 'rar') return { lvl: 'bad', label: '❌ Archive RAR', how: "Les .rar ne sont pas encore gérés sur iPhone : cherche un autre fichier .zip du mod.", score: 0 };
     if (ext === '7z' && file._nFilesize > 150e6) return { lvl: 'bad', label: '❌ .7z trop gros', how: "Sur iPhone, les .7z de plus de 150 Mo ne peuvent pas être ouverts.", score: 0 };
   }
-  if (ext === 'apk') return { lvl: 'ok', label: '✅ APK Android', how: "S'installe comme une appli normale.", score: 90 };
+  if (ext === 'apk') return { lvl: 'ok', label: '✅ APK Android', how: "S'installe comme une appli normale, à part du jeu officiel.", score: 60 };
   if (ext === 'exe') return { lvl: 'bad', label: '❌ Jeu PC (.exe)', how: 'Ne marche pas sur téléphone.', score: 0 };
   if (!['zip', '7z', 'rar'].includes(ext)) return { lvl: 'bad', label: '❌ Format .' + ext, how: "L'appli ne sait pas ouvrir ce type de fichier.", score: 0 };
   if (list == null) return { lvl: 'warn', label: '⚠ Contenu inconnu', how: "GameBanana n'a pas encore analysé ce fichier.", score: 30 };
   const a = analyzeList(list);
-  const rar = '';
-  if (/codename/i.test(catName) && a.roots.length) return { lvl: 'bad', label: '❌ Mod Codename Engine', how: "Fait pour Codename Engine, qui n'a pas de version mobile.", score: 5 };
-  if (a.roots.length && !a.small) {
-    const extra = a.hasExe ? ' Le fichier contient aussi la version PC : seul le dossier du mod sera installé.' : '';
-    const vs = /base game|v-slice/i.test(catName) ? ' Attention : catégorie FNF officiel (V-Slice), peut ne pas marcher dans Psych.' : '';
-    return { lvl: vs ? 'warn' : 'ok', label: vs ? '⚠ Mod V-Slice' : '✅ Compatible mobile', how: `Sera installé dans le moteur (${a.roots.length > 1 ? a.roots.length + ' dossiers' : 'dossier « ' + (a.roots[0].split('/').pop() || 'mod') + ' »'}).${extra}${vs}${rar}`, score: vs ? 50 : 80 };
+  if (a.roots.length) {
+    if (api && !versionOk(api)) return { lvl: IOS ? 'warn' : 'bad', label: `${IOS ? '⚠' : '❌'} Fait pour FNF ${api}`, how: `Le jeu mobile est en ${gameMinor()} : il refuserait ce mod.`, score: 10 };
+    const t = name + ' ' + (file._sDescription || '').toLowerCase();
+    // L'auteur précise parfois une version plus récente que celle écrite dans le mod (« only works on 0.9 »).
+    const newer = (t.match(/\b0\.\d{1,2}\b/g) || []).find(v => v.split('.')[1] * 1 > gameMinor().split('.')[1] * 1 && /only|preview|seulement/.test(t));
+    if (newer && gameMinor().startsWith('0.')) return { lvl: 'warn', label: `⚠ Prévu pour FNF ${newer}`, how: `D'après l'auteur, il faut la ${newer} ; le jeu mobile est en ${gameMinor()}.`, score: 35 };
+    const mobile = /mobile|android|\bios\b|phone/.test(t) && !/no mobile|not mobile/.test(t), pc = /(^|[^a-z])(pc|desktop|windows)([^a-z]|$)/.test(t);
+    const score = 80 + (mobile ? 15 : 0) - (pc && !mobile ? 15 : 0) - (a.hasExe ? 20 : 0);
+    return { lvl: 'ok', label: mobile ? '✅ Version mobile' : '✅ Compatible', how: (api ? `Fait pour FNF ${api}.` : 'Mod du jeu officiel.') + (a.roots.length > 1 ? ` Contient ${a.roots.length} mods.` : '') + (pc && !mobile ? ' Version PC : peut être lourde pour un téléphone.' : a.hasExe ? ' Contient aussi le jeu PC : préfère un fichier plus léger.' : ''), score };
   }
   if (a.hasApk && IOS) return { lvl: 'bad', label: '❌ Port Android', how: "L'archive contient un .apk : réservé à Android.", score: 0 };
-  if (a.hasApk) return { lvl: 'ok', label: '✅ Port Android (APK)', how: "L'archive contient un APK : il sera installé comme une appli." + rar, score: 85 };
+  if (a.hasApk) return { lvl: 'ok', label: '✅ Port Android (APK)', how: "L'archive contient un APK : il sera installé comme une appli.", score: 60 };
   if (a.hasExe) return { lvl: 'bad', label: '❌ Jeu PC seulement', how: 'Cette archive est un jeu Windows complet (.exe), sans dossier de mod utilisable sur mobile.', score: 0 };
-  if (a.small) return { lvl: 'warn', label: '⚠ Petit mod / skin', how: 'Pas un mod complet (skins, sons…). Devrait marcher dans Psych.' + rar, score: 40 };
-  return { lvl: 'bad', label: '❌ Mod non reconnu', how: "Aucun dossier de mod Psych trouvé dans l'archive.", score: 1 };
+  if (a.psych) return { lvl: 'bad', label: '❌ Mod Psych Engine', how: 'Fait pour Psych Engine, pas pour le jeu officiel.', score: 2 };
+  return { lvl: 'bad', label: '❌ Pas un mod du jeu officiel', how: `Il manque la fiche du mod (${META}) dans l'archive.`, score: 1 };
 }
 
 /* ---------- fiche d'un mod ---------- */
@@ -440,19 +460,11 @@ $('#scrim').onclick = closeSheet;
 }
 window.addEventListener('popstate', () => { if (!$('#sheet').hidden) closeSheet(); });
 
-function engineHint(text, name) {
-  const t = (name + ' ' + text).toLowerCase();
-  if (/psych(\s*engine)?\s*(v)?1\.0|psych 1\.\d/.test(t)) return { lvl: 'warn', msg: 'Ce mod semble fait pour Psych Engine 1.0 : choisis « Psych Engine 1.0.4 » dans Réglages s\'il ne marche pas.' };
-  if (/psych(\s*engine)?\s*(v)?0\.6/.test(t)) return { lvl: 'warn', msg: 'Ce mod semble fait pour Psych 0.6 : il peut avoir quelques bugs dans la 0.7.3.' };
-  return null;
-}
-
 function renderSheet(m) {
   const images = (m._aPreviewMedia?._aImages || []).map(i => i._sBaseUrl + '/' + (i._sFile530 || i._sFile));
   const text = htmlToText(m._sText || m._sDescription);
   const files = (m._aFiles || []).slice().sort((a, b) => b._tsDateAdded - a._tsDateAdded);
-  const hint = engineHint(text, m._sName);
-  const e = currentEngine();
+  const g = game();
   $('#sheetTitle').textContent = m._sName;
   $('#sheetBody').innerHTML = `
     ${images.length ? `<div class="gallery">${images.map(u => imgTag(u)).join('')}</div>` : ''}
@@ -460,8 +472,7 @@ function renderSheet(m) {
     <div class="by">par ${esc(m._aSubmitter?._sName || '?')} · ${esc(m._aCategory?._sName || '')}${m._sVersion ? ' · v' + esc(m._sVersion) : ''}</div>
     <div class="kpis"><div><b>${fmtNum(m._nLikeCount)}</b>likes</div><div><b>${fmtNum(m._nDownloadCount)}</b>téléchargements</div><div><b>${fmtDate(m._tsDateUpdated || m._tsDateAdded)}</b>mise à jour</div></div>
     ${m._bIsObsolete ? '<div class="note warn">L\'auteur a marqué ce mod comme obsolète.</div>' : ''}
-    ${hint ? `<div class="note ${hint.lvl}">${esc(hint.msg)}</div>` : ''}
-    ${e && !e.installed && !IOS ? `<div class="note warn">Le moteur ${esc(e.label)} n'est pas encore installé : fais la mise en route dans le catalogue.</div>` : ''}
+    ${!IOS && !g.installed ? `<div class="note warn">${GAME} n'est pas encore installé : fais la mise en route dans le catalogue.</div>` : ''}
     <h2>Fichiers</h2>
     <div id="files">${files.length ? files.map(fileHtml).join('') : '<div class="empty">Ce mod n\'a pas de fichier téléchargeable.</div>'}</div>
     ${text ? `<h2>Description</h2><div class="desc" id="desc">${esc(text)}</div><button class="linkbtn" id="descMore">Lire la suite</button>` : ''}
@@ -493,7 +504,9 @@ async function analyzeFiles(m, files) {
       catch { list = null; }
       if (list && !list.length) list = null;
     }
-    return { f, v: verdict(f, list, m._aCategory) };
+    let api = null;
+    if (ext === 'zip' && list && analyzeList(list).roots.length) { try { api = await readApiVersion(f._idRow); } catch {} }
+    return { f, v: verdict(f, list, api) };
   }));
   if (!sheetMod || sheetMod._idRow !== m._idRow) return;
   // Fichier recommandé : le plus compatible, puis le plus récent.
@@ -510,7 +523,7 @@ async function analyzeFiles(m, files) {
     b.textContent = v.lvl === 'bad' ? 'Pas compatible' : (f._sFile.toLowerCase().endsWith('.apk') ? "Télécharger l'APK" : 'Installer');
   }
   if (!results.some(r => r.v.lvl !== 'bad') && results.length) {
-    $('#files').insertAdjacentHTML('afterbegin', `<div class="note bad">Aucun fichier de ce mod ne marche sur ${IOS ? 'iPhone' : 'Android'}. Cherche une version « Psych Engine » du même mod.</div>`);
+    $('#files').insertAdjacentHTML('afterbegin', `<div class="note bad">Aucun fichier de ce mod ne marche sur ${IOS ? 'iPhone' : 'Android'}. Cherche un « V-Slice Port » du même mod dans le catalogue.</div>`);
   }
 }
 
@@ -520,15 +533,15 @@ function installFile(fileId, btn) {
   if (!f) return;
   const apk = f._sFile.toLowerCase().endsWith('.apk');
   if (!apk && !N.hasStorage()) {
-    toast(IOS ? "Choisis d'abord le dossier des mods de Psych Engine" : "Autorise d'abord l'accès aux fichiers");
-    N.requestStorage();
+    toast(IOS ? "Choisis d'abord le dossier des mods du jeu" : "Connecte d'abord le dossier du jeu");
+    connect();
     return;
   }
   const free = +N.freeSpace();
   if (free && free < f._nFilesize * 3) {
     if (!confirm(`Il reste ${fmtSize(free)} libres et ce mod pèse ${fmtSize(f._nFilesize)} compressé. Continuer quand même ?`)) return;
   }
-  const id = N.installMod(m._idRow, f._idRow, f._sFile, m._sName, thumb(m, 220), state.engine);
+  const id = N.installMod(m._idRow, f._idRow, f._sFile, m._sName, thumb(m, 220), 'funkin');
   if (!id) { toast('Déjà en cours de téléchargement'); return; }
   btn.disabled = true;
   btn.textContent = 'Ajouté aux téléchargements';
@@ -581,20 +594,19 @@ function renderJobs(js = jobs()) {
 $('#clearJobs').onclick = () => { N.clearFinished(); renderJobs(); };
 
 /* ---------- mes mods ---------- */
-function launch(id) { const ok = N.launchEngine(id); if (ok) N.setPref('launched_' + id, '1'); return ok; }
+function launch() { const ok = N.launchEngine('funkin'); if (ok) N.setPref('launched', '1'); return ok; }
 function play() {
-  if (IOS) { toast('Ouvre Psych Engine depuis ton écran d\'accueil : le mod est dans le menu Mods'); return; }
-  if (!launch(state.engine)) toast("Le moteur n'est pas installé (voir Réglages)");
+  if (IOS) { toast(`Ouvre ${GAME} depuis ton écran d'accueil (ferme-le d'abord s'il tournait déjà)`); return; }
+  if (!launch()) toast("Le jeu n'est pas installé : va sur le Play Store");
 }
 $('#play').onclick = play;
 
 function renderInstalled() {
-  const e = currentEngine();
-  $('#installedWhere').innerHTML = e ? `Moteur : <b>${esc(e.label)}</b><br><code>${esc(e.mods || '')}</code>` : '';
+  $('#installedWhere').textContent = `Le jeu active tout seul les mods de cette liste. Après un ajout, ferme puis rouvre ${GAME}.`;
   let mods = [];
-  try { mods = JSON.parse(N.installed(state.engine)); } catch {}
+  try { mods = JSON.parse(N.installed('funkin')); } catch {}
   const list = $('#installedList');
-  if (!N.hasStorage()) { list.innerHTML = `<div class="empty"><span class="big-ic">📁</span>${IOS ? 'Choisis le dossier des mods de Psych Engine' : "Autorise l'accès aux fichiers"} pour voir tes mods.<br><br><button class="btn primary" id="permNow">${IOS ? 'Choisir le dossier' : 'Autoriser'}</button></div>`; $('#permNow').onclick = () => N.requestStorage(); return; }
+  if (!N.hasStorage()) { list.innerHTML = `<div class="empty"><span class="big-ic">📁</span>${IOS ? 'Choisis le dossier des mods du jeu' : 'Connecte le dossier du jeu'} pour voir tes mods.<br><br><button class="btn primary" id="permNow">${IOS ? 'Choisir le dossier' : 'Connecter'}</button></div>`; $('#permNow').onclick = connect; return; }
   if (!mods.length) { list.innerHTML = '<div class="empty"><span class="big-ic">🎵</span>Aucun mod installé pour l\'instant.</div>'; return; }
   list.innerHTML = mods.map((m, k) => {
     const i = m.info || {};
@@ -608,81 +620,33 @@ function renderInstalled() {
   list.querySelectorAll('[data-del]').forEach(b => (b.onclick = () => {
     const f = b.dataset.del;
     if (!confirm(`Supprimer le mod « ${f} » de l'appareil ?\nTu pourras le réinstaller depuis le catalogue.`)) return;
-    if (N.deleteMod(state.engine, f)) toast('Mod supprimé'); else toast('Suppression impossible');
-    refreshInstalledIds();
-    renderInstalled();
+    if (!N.deleteMod('funkin', f)) { toast('Suppression impossible'); return; }
+    b.closest('.row').style.opacity = .4;
+    toast('Suppression…');
+    if (IOS) onModsChanged();
   }));
 }
+
+/** Appelé par Android quand la liste des mods a été relue. */
+window.onModsChanged = () => { refreshInstalledIds(); if (state.tab === 'installed') renderInstalled(); };
 
 /* ---------- réglages ---------- */
 function renderSettings() {
-  const list = $('#engineList');
-  list.innerHTML = engines().map((e, k) => `
-    <div class="row glass" style="flex-wrap:wrap;--i:${k}">
-      ${IOS ? '' : `<input type="radio" name="engine" value="${e.id}" ${e.id === state.engine ? 'checked' : ''}>`}
-      <div class="grow"><b>${esc(e.label)}</b><small>${esc(e.note)}</small>
-        ${IOS ? '' : `<small>${e.installed ? '✓ Installé' : 'Pas installé'}</small>`}</div>
-      ${IOS ? `<button class="btn primary" data-guide="1">Guide</button>` : e.id !== 'custom' ? (e.installed ? `<button class="btn" data-launch="${e.id}">Lancer</button>` : `<button class="btn primary" data-eng="${e.id}">Installer</button>`) : ''}
-    </div>`).join('');
-  list.querySelectorAll('input[name=engine]').forEach(r => (r.onchange = () => {
-    state.engine = r.value;
-    N.setPref('engine', r.value);
-    refreshInstalledIds();
-    toast('Les mods iront dans ' + currentEngine().label);
-  }));
-  list.querySelectorAll('[data-eng]').forEach(b => (b.onclick = () => startEngineInstall(b.dataset.eng)));
-  list.querySelectorAll('[data-launch]').forEach(b => (b.onclick = () => launch(b.dataset.launch)));
-  list.querySelectorAll('[data-guide]').forEach(b => (b.onclick = openIosGuide));
-  $('#rowApk').hidden = $('#customSection').hidden = IOS;
-  if (IOS) {
-    const e = currentEngine();
-    $('#permStorageTitle').textContent = 'Dossier des mods';
-    $('#permStorageText').textContent = N.hasStorage() ? (e?.mods || 'Dossier choisi') : 'Sur mon iPhone › Psych Engine › mods';
-  }
+  const g = game();
+  $('#engineList').innerHTML = `<div class="row glass"><div class="grow"><b>${GAME}</b><small>${IOS ? "Jeu officiel (App Store)" : g.installed ? '✓ Installé · version ' + esc(g.version) : 'Pas installé'}</small></div>
+    <button class="btn ${g.installed || IOS ? '' : 'primary'}" id="gameBtn">${IOS ? 'App Store' : g.installed ? 'Lancer' : 'Play Store'}</button></div>`;
+  $('#gameBtn').onclick = () => { if (IOS || !g.installed) openStore(); else launch(); };
+  $('#rowApk').hidden = IOS;
+  $('#permStorageText').textContent = N.hasStorage() ? (g.mods || 'Dossier choisi') : IOS ? `Sur mon iPhone › ${GAME} › mods` : 'Pour déposer les mods directement dans le jeu.';
   const s = N.hasStorage(), a = N.canInstallApks();
-  $('#permStorage').textContent = IOS ? (s ? 'Changer' : 'Choisir') : (s ? '✓ OK' : 'Autoriser');
+  $('#permStorage').textContent = IOS ? (s ? 'Changer' : 'Choisir') : (s ? '✓ OK' : 'Connecter');
   $('#permStorage').className = 'btn ' + (s ? '' : 'primary');
-  $('#permStorage').onclick = () => N.requestStorage();
+  $('#permStorage').onclick = connect;
   $('#permApk').textContent = a ? '✓ OK' : 'Autoriser';
   $('#permApk').className = 'btn ' + (a ? '' : 'primary');
   $('#permApk').onclick = () => N.requestApkInstall();
-  $('#customDir').value = N.getPref('customDir');
   $('#appVersion').textContent = 'FNF ModBox ' + (N.appVersion ? N.appVersion() : '') + (IOS ? ' · iPhone' : ' · Android');
 }
-
-/* ---------- iPhone : guide d'installation de Psych Engine ---------- */
-async function openIosGuide() {
-  showSheet();
-  $('#sheetTitle').textContent = 'Psych Engine sur iPhone';
-  let ipa = 'https://github.com/FunkinPortingMobile/Psych-Engine-0.7.3-Mobile/releases/latest';
-  $('#sheetBody').innerHTML = `<div class="guide">
-    <div class="title">Installer Psych Engine sur iPhone</div>
-    <p class="hint">Apple n'autorise pas ce jeu sur l'App Store : il s'installe comme FNF ModBox, avec un outil de « sideload ».</p>
-    <ol>
-      <li>Installe <a href="https://sidestore.io">SideStore</a> ou <a href="https://altstore.io">AltStore</a> sur ton iPhone (ou <a href="https://sideloadly.io">Sideloadly</a> sur ton PC).</li>
-      <li>Télécharge le fichier <b>.ipa</b> de Psych Engine 0.7.3 : <a id="ipaLink" href="${ipa}">page de téléchargement</a>.</li>
-      <li>Ouvre-le avec SideStore / AltStore (ou glisse-le dans Sideloadly) pour l'installer.</li>
-      <li>Lance Psych Engine une fois, puis reviens ici.</li>
-      <li>Appuie sur <b>Choisir le dossier</b> et va dans : <b>Sur mon iPhone › FNF': Psych Engine 0.7.3 › mods</b>.</li>
-    </ol>
-    <button class="btn big primary" id="gDone">C'est installé</button>
-    <button class="btn big" id="gPick" style="margin-top:10px">Choisir le dossier des mods</button>
-  </div>`;
-  $('#gDone').onclick = () => { N.setPref('iosEngine', '1'); closeSheet(); renderSetup(); };
-  $('#gPick').onclick = () => { N.setPref('iosEngine', '1'); closeSheet(); N.requestStorage(); };
-  try {
-    const rel = await getJson('https://api.github.com/repos/FunkinPortingMobile/Psych-Engine-0.7.3-Mobile/releases/latest');
-    const a = (rel.assets || []).find(x => x.name.toLowerCase().endsWith('.ipa'));
-    const l = $('#ipaLink');
-    if (a && l) { l.href = a.browser_download_url; l.textContent = a.name + ' (' + fmtSize(a.size) + ')'; }
-  } catch {}
-}
-$('#saveCustom').onclick = () => {
-  const v = $('#customDir').value.trim();
-  N.setPref('customDir', v);
-  toast(v ? 'Dossier perso enregistré : choisis-le dans la liste' : 'Dossier perso retiré');
-  renderSettings();
-};
 
 /* ---------- démarrage ---------- */
 document.addEventListener('click', e => {

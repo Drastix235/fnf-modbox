@@ -15,6 +15,7 @@
     setTheme: (dark) => post('setTheme', { dark: !!dark }),
     appVersion: () => S.version || '',
     get: (url, id) => post('get', { url, id }),
+    getRange: (fileId, range, id) => post('getRange', { fileId: String(fileId), range, id }),
     hasStorage: () => !!S.hasStorage,
     requestStorage: () => post('pickFolder'),
     canInstallApks: () => false,
@@ -30,7 +31,6 @@
       post('installMod', { id, modId: String(modId), fileId: String(fileId), fileName, title, image });
       return id;
     },
-    installEngine: () => 0,
     jobs: () => JSON.stringify(S.jobs || []),
     cancel: (id) => post('cancel', { id }),
     clearFinished: () => {

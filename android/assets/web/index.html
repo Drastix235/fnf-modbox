@@ -34,7 +34,8 @@
     <div class="chips" id="sources">
       <button data-src="search" id="srcSearch" hidden>Recherche</button>
       <button data-src="searchAll" id="srcSearchAll" hidden>Partout sur GameBanana</button>
-      <button data-src="psych" class="on">Mods Psych</button>
+      <button data-src="base" class="on">Tous les mods</button>
+      <button data-src="ports">Gros mods (ports)</button>
       <button data-src="android" id="srcAndroid">Ports Android</button>
     </div>
     <div class="chips small" id="sorts">
@@ -75,33 +76,24 @@
       <button data-theme="auto">Auto</button>
     </div>
 
-    <h2>Moteur de jeu</h2>
-    <p class="hint">Les mods FNF ne sont pas des jeux à part : ils se lancent dans un « moteur ». L'appli installe les mods dans le moteur choisi ici.</p>
+    <h2>Le jeu</h2>
+    <p class="hint">Les mods se lancent dans le jeu officiel. Tu joues en appuyant directement sur les <b>flèches</b> à l'écran : c'est son réglage de base, rien à configurer.</p>
     <div id="engineList" class="list"></div>
 
     <h2>Autorisations</h2>
     <div class="list">
       <div class="row glass">
-        <div class="grow"><b id="permStorageTitle">Accès aux fichiers</b><small id="permStorageText">Pour déposer les mods dans le dossier du moteur.</small></div>
+        <div class="grow"><b id="permStorageTitle">Dossier du jeu</b><small id="permStorageText"></small></div>
         <button id="permStorage" class="btn"></button>
       </div>
       <div class="row glass" id="rowApk">
-        <div class="grow"><b>Installer des applis</b><small>Pour installer le moteur et les ports Android (.apk).</small></div>
+        <div class="grow"><b>Installer des applis</b><small>Seulement pour les ports Android (.apk).</small></div>
         <button id="permApk" class="btn"></button>
       </div>
     </div>
 
-    <div id="customSection">
-      <h2>Dossier perso <small class="muted">(avancé)</small></h2>
-      <p class="hint">Si tu utilises un autre moteur, indique le chemin de son dossier <code>mods</code>.</p>
-      <div class="row glass">
-        <input id="customDir" class="grow" placeholder="/storage/emulated/0/…/mods">
-        <button id="saveCustom" class="btn">OK</button>
-      </div>
-    </div>
-
     <h2>À propos</h2>
-    <p class="hint">Les mods viennent de <a href="https://gamebanana.com/games/8694">GameBanana</a> et appartiennent à leurs auteurs : l'appli les télécharge à la source, sans rien modifier. Pense à liker les mods qui te plaisent ! Moteur : Psych Engine (ShadowMario), portages mobiles par FunkinPortingMobile.</p>
+    <p class="hint">Les mods viennent de <a href="https://gamebanana.com/games/8694">GameBanana</a> et appartiennent à leurs auteurs : l'appli les télécharge à la source, sans rien modifier. Pense à liker les mods qui te plaisent ! Friday Night Funkin' est un jeu de The Funkin' Crew ; FNF ModBox n'est pas une appli officielle.</p>
     <p class="hint" id="appVersion"></p>
   </section>
 </main>

@@ -53,6 +53,17 @@ public class MainActivity extends Activity {
         super.onResume();
         current = this;
         callJs("window.onNativeResume && onNativeResume()");
+        RefreshTask.start(null);
+    }
+
+    /** Retour du sélecteur : le dossier du jeu a été choisi. */
+    @Override
+    protected void onActivityResult(int request, int result, android.content.Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != GameFolder.REQUEST || result != RESULT_OK || data == null || data.getData() == null) return;
+        String err = GameFolder.picked(data.getData());
+        callJs("toast(" + org.json.JSONObject.quote(err == null ? "Dossier du jeu connecté ✓" : err) + "); onNativeResume()");
+        RefreshTask.start(null);
     }
 
     @Override

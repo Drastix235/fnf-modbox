@@ -121,7 +121,7 @@ final class JobManager: NSObject, URLSessionDownloadDelegate {
             try? FileManager.default.removeItem(at: dest)
             DispatchQueue.main.async {
                 if let e = err { self.fail(j, j.cancelled ? "Annulé" : e); return }
-                j.state = "done"; j.message = "Installé dans Psych Engine : \(summary)"; j.done = 100
+                j.state = "done"; j.message = "Installé : \(summary). Ferme puis rouvre le jeu pour y jouer."; j.done = 100
                 self.finish(j)
             }
         }

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Dossier « mods » de Psych Engine choisi par l'utilisateur (signet de sécurité), réglages, mods installés.
+/// Dossier « mods » du jeu officiel (Friday Night Funkin') choisi par l'utilisateur (signet de sécurité), réglages, mods installés.
 final class ModStore {
     static let shared = ModStore()
     private let defaults = UserDefaults.standard
@@ -17,13 +17,13 @@ final class ModStore {
     // MARK: dossier des mods
     private func bookmarkURL() -> URL? {
         if let t = testDir { return t }
-        guard let data = defaults.data(forKey: "modsBookmark") else { return nil }
+        guard let data = defaults.data(forKey: "gameBookmark") else { return nil }
         var stale = false
         guard let url = try? URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &stale) else { return nil }
         if stale {
             let ok = url.startAccessingSecurityScopedResource()
             if let fresh = try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil) {
-                defaults.set(fresh, forKey: "modsBookmark")
+                defaults.set(fresh, forKey: "gameBookmark")
             }
             if ok { url.stopAccessingSecurityScopedResource() }
         }
@@ -37,14 +37,14 @@ final class ModStore {
         let ok = url.startAccessingSecurityScopedResource()
         defer { if ok { url.stopAccessingSecurityScopedResource() } }
         guard let data = try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil) else { return false }
-        defaults.set(data, forKey: "modsBookmark")
+        defaults.set(data, forKey: "gameBookmark")
         return true
     }
 
     /// Donne accès au dossier mods le temps de `body`. Si l'utilisateur a choisi le dossier
     /// du jeu au lieu de « mods », on descend dans « mods » (créé au besoin).
     func withMods<T>(_ body: (URL) throws -> T) throws -> T {
-        guard let root = bookmarkURL() else { throw ModError("Choisis d'abord le dossier des mods de Psych Engine (Réglages).") }
+        guard let root = bookmarkURL() else { throw ModError("Choisis d'abord le dossier des mods du jeu (Réglages).") }
         let ok = root.startAccessingSecurityScopedResource()
         defer { if ok { root.stopAccessingSecurityScopedResource() } }
         var mods = root
@@ -84,8 +84,7 @@ final class ModStore {
     func engines() -> [[String: Any]] {
         let ok = hasFolder
         return [[
-            "id": "psych073", "label": "Psych Engine 0.7.3 (iPhone)",
-            "note": "Les mods sont copiés dans le dossier « mods » de Psych Engine que tu as choisi.",
+            "id": "funkin", "label": "Friday Night Funkin'", "version": "",
             "installed": ok, "ready": ok, "mods": displayPath,
         ]]
     }

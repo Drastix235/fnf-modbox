@@ -2,11 +2,10 @@ import Foundation
 import ZIPFoundation
 import SWCompression
 
-/// Décompresse l'archive d'un mod, trouve le ou les vrais dossiers de mod dedans et les copie
-/// dans le dossier mods de Psych Engine. Même logique que ModInstaller.java (Android).
+/// Décompresse l'archive d'un mod, trouve le ou les dossiers de mod dedans (ceux qui ont _polymod_meta.json) et les copie
+/// dans le dossier mods du jeu officiel. Même logique que ModInstaller.java (Android).
 enum Installer {
-    static let markers: Set<String> = ["data", "songs", "images", "characters", "weeks", "stages", "scripts", "music", "sounds",
-                                       "shaders", "videos", "custom_events", "custom_notetypes", "fonts", "portraits", "dialogue"]
+    static let meta = "_polymod_meta.json"
     static let max7z: Int64 = 150_000_000
 
     static func install(_ job: Job, archive: URL) throws -> String {
@@ -19,14 +18,12 @@ enum Installer {
         try extract(archive, to: tmp, job: job)
         if job.cancelled { throw ModError("Annulé") }
 
-        let hasExe = find(tmp, ext: "exe")
         var roots: [String] = []
-        findRoots(tmp, rel: "", depth: 0, hasExe: hasExe, min: 3, out: &roots)
-        if roots.isEmpty && !hasExe { findRoots(tmp, rel: "", depth: 0, hasExe: false, min: 1, out: &roots) }
+        findRoots(tmp, rel: "", depth: 0, out: &roots)
         if roots.isEmpty {
             if find(tmp, ext: "apk") { throw ModError("C'est un port Android (.apk) : il ne marche pas sur iPhone.") }
-            if hasExe { throw ModError("Ce fichier est un jeu PC (.exe), pas un dossier de mod.") }
-            throw ModError("Aucun dossier de mod reconnu dans l'archive.")
+            if find(tmp, ext: "exe") { throw ModError("Ce fichier est un jeu PC (.exe), pas un dossier de mod.") }
+            throw ModError("Ce mod n'est pas fait pour le jeu officiel (pas de \(meta)).")
         }
 
         return try ModStore.shared.withMods { mods -> String in
@@ -99,23 +96,13 @@ enum Installer {
         return kids.map { ($0.lastPathComponent, Files.isDir($0)) }.sorted { $0.name < $1.name }
     }
 
-    static func score(_ dir: URL) -> Int {
-        var n = 0
-        for (k, isDir) in children(dir) {
-            let l = k.lowercased()
-            if l == "pack.json" { n += 3 } else if isDir && (l == "weeks" || l == "songs") { n += 2 } else if isDir && markers.contains(l) { n += 1 }
-        }
-        return n
-    }
-
-    static func findRoots(_ top: URL, rel: String, depth: Int, hasExe: Bool, min: Int, out: inout [String]) {
-        if depth > 6 { return }
+    static func findRoots(_ top: URL, rel: String, depth: Int, out: inout [String]) {
+        if depth > 6 || (rel as NSString).lastPathComponent == "__MACOSX" { return }
         let dir = rel.isEmpty ? top : top.appendingPathComponent(rel, isDirectory: true)
-        if (rel as NSString).lastPathComponent.lowercased() == "__macosx" { return }
-        let underAssets = hasExe && rel.lowercased().split(separator: "/").contains("assets")
-        if !underAssets && score(dir) >= min { out.append(rel); return }
-        for (k, isDir) in children(dir) where isDir {
-            findRoots(top, rel: rel.isEmpty ? k : rel + "/" + k, depth: depth + 1, hasExe: hasExe, min: min, out: &out)
+        let kids = children(dir)
+        if kids.contains(where: { $0.name == meta && !$0.isDir }) { out.append(rel); return }
+        for (k, isDir) in kids where isDir {
+            findRoots(top, rel: rel.isEmpty ? k : rel + "/" + k, depth: depth + 1, out: &out)
         }
     }
 

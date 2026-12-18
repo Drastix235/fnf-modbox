@@ -84,6 +84,7 @@ final class WebViewController: UIViewController, WKScriptMessageHandler, WKUIDel
         let int = { (k: String) in (b[k] as? NSNumber)?.intValue ?? 0 }
         switch cmd {
         case "get": httpGet(str("url"), cb: int("id"))
+        case "getRange": getRange(str("fileId"), str("range"), cb: int("id"))
         case "pickFolder": pickFolder()
         case "setTheme": setTheme((b["dark"] as? Bool) ?? false)
         case "setPref": ModStore.shared.setPref(str("k"), str("v"))
@@ -118,6 +119,18 @@ final class WebViewController: UIViewController, WKScriptMessageHandler, WKUIDel
                 else { self?.callback(cb, true, text) }
             }
         }.resume()
+    }
+
+    /// Morceau d'un fichier GameBanana (« taille totale|base64 ») : sert à lire la fiche d'un mod dans son .zip.
+    private func getRange(_ fileId: String, _ range: String, cb: Int) {
+        guard let n = Int64(fileId), let url = URL(string: "https://gamebanana.com/dl/\(n)") else { callback(cb, false, "Fichier invalide"); return }
+        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
+        req.setValue("FNF-ModBox iOS", forHTTPHeaderField: "User-Agent")
+        req.setValue("bytes=" + range, forHTTPHeaderField: "Range")
+        RangeLoader.load(req) { [weak self] total, data in
+            if let d = data { self?.callback(cb, true, total + "|" + d.base64EncodedString()) }
+            else { self?.callback(cb, false, "Morceau indisponible") }
+        }
     }
 
     private func callback(_ id: Int, _ ok: Bool, _ text: String) {
@@ -178,6 +191,34 @@ final class WebViewController: UIViewController, WKScriptMessageHandler, WKUIDel
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+}
+
+/// Télécharge un morceau de fichier, et s'arrête tout de suite si le serveur veut envoyer le fichier entier.
+private final class RangeLoader: NSObject, URLSessionDataDelegate {
+    private var data = Data(), total = "0"
+    private let done: (String, Data?) -> Void
+    private init(_ d: @escaping (String, Data?) -> Void) { done = d }
+
+    static func load(_ req: URLRequest, done: @escaping (String, Data?) -> Void) {
+        let s = URLSession(configuration: .ephemeral, delegate: RangeLoader(done), delegateQueue: .main)
+        s.dataTask(with: req).resume()
+        s.finishTasksAndInvalidate()
+    }
+    /// La redirection vers le serveur de fichiers doit garder l'en-tête Range.
+    func urlSession(_ s: URLSession, task: URLSessionTask, willPerformHTTPRedirection r: HTTPURLResponse,
+                    newRequest: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        var n = newRequest
+        n.setValue(task.originalRequest?.value(forHTTPHeaderField: "Range"), forHTTPHeaderField: "Range")
+        completionHandler(n)
+    }
+    func urlSession(_ s: URLSession, dataTask: URLSessionDataTask, didReceive resp: URLResponse,
+                    completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
+        let h = resp as? HTTPURLResponse
+        total = h?.value(forHTTPHeaderField: "Content-Range")?.components(separatedBy: "/").last ?? "0"
+        completionHandler(h?.statusCode == 206 && resp.expectedContentLength < 4_194_304 ? .allow : .cancel)
+    }
+    func urlSession(_ s: URLSession, dataTask: URLSessionDataTask, didReceive d: Data) { data.append(d) }
+    func urlSession(_ s: URLSession, task: URLSessionTask, didCompleteWithError e: Error?) { done(total, e == nil ? data : nil) }
 }
 
 /// Évite que la page garde le contrôleur en vie (cycle de références).

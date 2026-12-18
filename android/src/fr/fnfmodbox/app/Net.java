@@ -25,7 +25,9 @@ public final class Net {
         }
     }
 
-    static HttpURLConnection open(String url) throws IOException {
+    static HttpURLConnection open(String url) throws IOException { return open(url, null); }
+
+    static HttpURLConnection open(String url, String range) throws IOException {
         String cur = url;
         for (int i = 0; i < 8; i++) {
             HttpURLConnection c = (HttpURLConnection) new URL(cur).openConnection();
@@ -33,6 +35,7 @@ public final class Net {
             c.setConnectTimeout(20000);
             c.setReadTimeout(60000);
             c.setRequestProperty("User-Agent", UA);
+            if (range != null) c.setRequestProperty("Range", "bytes=" + range);
             int code = c.getResponseCode();
             if (code >= 300 && code < 400) {
                 String loc = c.getHeaderField("Location");
@@ -42,7 +45,7 @@ public final class Net {
                 if (!cur.startsWith("https://")) throw new IOException("Redirection non sécurisée refusée");
                 continue;
             }
-            if (code != 200) {
+            if (code != (range == null ? 200 : 206)) {
                 c.disconnect();
                 throw new IOException("Erreur HTTP " + code);
             }
@@ -60,6 +63,26 @@ public final class Net {
             int n;
             while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
             return out.toString("UTF-8");
+        } finally {
+            c.disconnect();
+        }
+    }
+
+    /** Morceau d'un fichier : « taille totale|contenu en base64 » (4 Mo au plus). */
+    static String getRange(String url, String range) throws IOException {
+        if (!range.matches("\\d*-\\d*")) throw new IOException("Plage invalide");
+        HttpURLConnection c = open(url, range);
+        try (InputStream in = c.getInputStream()) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[16384];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+                if (out.size() > 4 << 20) throw new IOException("Morceau trop gros");
+            }
+            String cr = String.valueOf(c.getHeaderField("Content-Range"));
+            return cr.substring(cr.lastIndexOf('/') + 1) + "|"
+                    + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP);
         } finally {
             c.disconnect();
         }

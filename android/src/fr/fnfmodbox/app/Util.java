@@ -2,8 +2,6 @@ package fr.fnfmodbox.app;
 
 import android.content.Intent;
 import android.net.Uri;
-import android.os.Build;
-import android.os.Environment;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -13,12 +11,6 @@ import java.io.OutputStream;
 
 public final class Util {
     private Util() {}
-
-    static boolean hasStorage() {
-        if (Build.VERSION.SDK_INT >= 30) return Environment.isExternalStorageManager();
-        return JobManager.ctx.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                == android.content.pm.PackageManager.PERMISSION_GRANTED;
-    }
 
     static String ext(String name) {
         int i = name.lastIndexOf('.');

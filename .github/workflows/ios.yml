@@ -53,23 +53,23 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP"
           mkdir -p ../shots
-          # 1) installe un vrai petit mod (SaraHUD) depuis GameBanana
-          xcrun simctl launch "$UDID" fr.fnfmodbox.app --autotest 371851:1591838
+          # 1) installe un vrai petit mod (Time Bar) depuis GameBanana
+          xcrun simctl launch "$UDID" fr.fnfmodbox.app --autotest 517012:1897604
           sleep 30
           xcrun simctl io "$UDID" screenshot ../shots/1-catalogue.png
           DATA=$(xcrun simctl get_app_container "$UDID" fr.fnfmodbox.app data)
           for i in $(seq 1 90); do [ -f "$DATA/Documents/autotest.txt" ] && break; sleep 2; done
           echo "Résultat : $(cat "$DATA/Documents/autotest.txt" 2>/dev/null || echo 'aucun')"
-          find "$DATA/Documents/test-psych" -maxdepth 3 | head -n 30
+          find "$DATA/Documents/test-jeu" -maxdepth 3 | head -n 30
           grep -q '^OK' "$DATA/Documents/autotest.txt"
-          test -f "$DATA/Documents/test-psych/mods/SaraHUD/.modbox.json" || ls "$DATA/Documents/test-psych/mods"
+          ls "$DATA"/Documents/test-jeu/mods/*/_polymod_meta.json
           # 2) onglet « Mes mods » et « Téléchargements »
           xcrun simctl terminate "$UDID" fr.fnfmodbox.app || true
-          xcrun simctl launch "$UDID" fr.fnfmodbox.app --hash tab=installed --autotest 371851:1591838
+          xcrun simctl launch "$UDID" fr.fnfmodbox.app --hash tab=installed --autotest 517012:1897604
           sleep 20
           xcrun simctl io "$UDID" screenshot ../shots/2-mes-mods.png
           xcrun simctl terminate "$UDID" fr.fnfmodbox.app || true
-          xcrun simctl launch "$UDID" fr.fnfmodbox.app --hash mod=371851
+          xcrun simctl launch "$UDID" fr.fnfmodbox.app --hash mod=566597
           sleep 12
           xcrun simctl io "$UDID" screenshot ../shots/3-fiche.png
           # 3) iPad

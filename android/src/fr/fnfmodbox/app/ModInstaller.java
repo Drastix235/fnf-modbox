@@ -1,44 +1,33 @@
 package fr.fnfmodbox.app;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileOutputStream;
+import java.io.FileInputStream;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.json.JSONObject;
 
 /**
- * Décompresse l'archive d'un mod puis trouve le ou les vrais dossiers de mod dedans
- * (peu importe comment l'auteur l'a rangé) et les place dans mods/ du moteur.
+ * Décompresse l'archive d'un mod, trouve le ou les dossiers de mod du jeu officiel dedans
+ * (ceux qui contiennent _polymod_meta.json) et les copie dans le dossier mods/ du jeu.
  */
 public final class ModInstaller {
-    static final Set<String> MARKERS = new HashSet<String>(Arrays.asList(
-            "data", "songs", "images", "characters", "weeks", "stages", "scripts", "music", "sounds",
-            "shaders", "videos", "custom_events", "custom_notetypes", "fonts", "portraits", "dialogue"));
+    static final String META = "_polymod_meta.json";
+    private static final Pattern API = Pattern.compile("\"api_version\"\\s*:\\s*\"\\s*v?(\\d+)\\.(\\d+)");
 
     private ModInstaller() {}
 
-    static InstallResult install(Job job, File archive, File modsDir) throws Exception {
-        if (modsDir == null) throw new Exception("Aucun dossier de mods choisi");
-        File base = modsDir.getParentFile();
-        if (!modsDir.isDirectory() && !modsDir.mkdirs()) {
-            throw new Exception("Impossible de créer " + modsDir + " (accès aux fichiers autorisé ?)");
-        }
-        File tmp = new File(base, ".modbox-tmp/" + job.id);
+    static InstallResult install(Job job, File archive, File tmp) throws Exception {
         Util.deleteRecursive(tmp);
         tmp.mkdirs();
         try {
             Extract.any(archive, tmp, job);
-            job.message = "Installation…";
-
-            boolean hasExe = Util.findByExt(tmp, ".exe", 8) != null;
             List<File> roots = new ArrayList<File>();
-            findRoots(tmp, tmp, 0, hasExe, 3, roots);
-            // petits mods (ex. pack de skins avec seulement images/) : on accepte un seul dossier typique
-            if (roots.isEmpty() && !hasExe) findRoots(tmp, tmp, 0, false, 1, roots);
-
+            findRoots(tmp, 0, roots);
             InstallResult r = new InstallResult();
             if (roots.isEmpty()) {
                 File apk = Util.findByExt(tmp, ".apk", 6);
@@ -49,21 +38,20 @@ public final class ModInstaller {
                     r.apk = dest;
                     return r;
                 }
-                if (hasExe) throw new Exception("Ce fichier est un jeu PC (.exe), pas un dossier de mod : il ne marche pas sur Android.");
-                throw new Exception("Aucun dossier de mod reconnu dans l'archive.");
+                if (Util.findByExt(tmp, ".exe", 8) != null) throw new Exception("Ce fichier est un jeu PC (.exe) : il ne marche pas sur Android.");
+                throw new Exception("Ce mod n'est pas fait pour le jeu officiel (pas de " + META + ").");
             }
-
+            for (File root : roots) checkVersion(root);
+            job.message = "Copie dans le jeu…";
             StringBuilder names = new StringBuilder();
             for (File root : roots) {
                 String name = root.equals(tmp) || root.getName().equalsIgnoreCase("mods")
                         ? Util.safeName(job.title) : root.getName();
                 if (name.isEmpty() || name.startsWith(".")) name = "mod-" + job.modId;
-                File target = new File(modsDir, name);
-                Util.deleteRecursive(target); // mise à jour : on remplace l'ancienne version
-                if (!root.renameTo(target)) {
-                    Util.copyDir(root, target);
-                }
-                writeInfo(target, job);
+                GameFolder.install(root, name, job);
+                GameFolder.prefs().edit().putString("mod:" + name, new JSONObject().put("modId", job.modId)
+                        .put("fileId", job.fileId).put("title", job.title).put("image", job.image)
+                        .put("installed", System.currentTimeMillis()).toString()).apply();
                 if (names.length() > 0) names.append(", ");
                 names.append(name);
             }
@@ -71,47 +59,36 @@ public final class ModInstaller {
             return r;
         } finally {
             Util.deleteRecursive(tmp);
-            File parent = tmp.getParentFile();
-            String[] left = parent.list();
-            if (left != null && left.length == 0) parent.delete();
         }
     }
 
-    static int score(File dir) {
-        String[] kids = dir.list();
-        if (kids == null) return 0;
-        int n = 0;
-        for (String k : kids) {
-            String l = k.toLowerCase();
-            if (l.equals("pack.json")) n += 3;
-            else if (l.equals("weeks") || l.equals("songs")) n += 2;
-            else if (MARKERS.contains(l) && new File(dir, k).isDirectory()) n++;
-        }
-        return n;
-    }
-
-    /** Un dossier de mod = celui qui contient pack.json, ou plusieurs dossiers typiques (data, songs, images…). */
-    static void findRoots(File top, File dir, int depth, boolean hasExe, int min, List<File> out) {
-        if (depth > 6) return;
-        String name = dir.getName().toLowerCase();
-        if (name.equals("__macosx")) return;
-        boolean underAssets = hasExe && Util.relative(top, dir).toLowerCase().matches("(^|.*/)assets(/.*|$)");
-        if (!underAssets && score(dir) >= min) {
-            out.add(dir);
-            return;
-        }
+    static void findRoots(File dir, int depth, List<File> out) {
+        if (depth > 6 || dir.getName().equals("__MACOSX")) return;
+        if (new File(dir, META).isFile()) { out.add(dir); return; }
         File[] kids = dir.listFiles();
         if (kids == null) return;
         Arrays.sort(kids);
-        for (File k : kids) if (k.isDirectory()) findRoots(top, k, depth + 1, hasExe, min, out);
+        for (File k : kids) if (k.isDirectory()) findRoots(k, depth + 1, out);
     }
 
-    static void writeInfo(File dir, Job job) {
-        try (FileOutputStream o = new FileOutputStream(new File(dir, ".modbox.json"))) {
-            JSONObject info = new JSONObject();
-            info.put("modId", job.modId).put("fileId", job.fileId).put("title", job.title)
-                .put("image", job.image).put("installed", System.currentTimeMillis());
-            o.write(info.toString().getBytes("UTF-8"));
-        } catch (Exception ignored) {}
+    /** Même règle que le jeu : la 0.8 n'accepte que les mods 0.8, et aucun jeu n'accepte un mod plus récent que lui. */
+    static void checkVersion(File root) throws Exception {
+        Matcher game = Pattern.compile("(\\d+)\\.(\\d+)").matcher(Engines.version());
+        Matcher mod = API.matcher(read(new File(root, META)));
+        if (!game.find() || !mod.find()) return;
+        String g = game.group(1) + "." + game.group(2), m = mod.group(1) + "." + mod.group(2);
+        int gn = Integer.parseInt(game.group(1)) * 1000 + Integer.parseInt(game.group(2));
+        int mn = Integer.parseInt(mod.group(1)) * 1000 + Integer.parseInt(mod.group(2));
+        if (gn == 8 ? mn != 8 : mn > gn) throw new Exception("Ce mod est fait pour la version " + m + " du jeu, et tu as la " + g + " : le jeu le refuserait.");
+    }
+
+    static String read(File f) throws Exception {
+        try (InputStream in = new FileInputStream(f)) {
+            ByteArrayOutputStream o = new ByteArrayOutputStream();
+            byte[] b = new byte[4096];
+            int n;
+            while ((n = in.read(b)) > 0) o.write(b, 0, n);
+            return o.toString("UTF-8");
+        }
     }
 }

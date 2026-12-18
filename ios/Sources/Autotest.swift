@@ -15,7 +15,7 @@ enum Autotest {
         guard p.count == 2 else { return }
         mod = (p[0], p[1])
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let dir = docs.appendingPathComponent("test-psych/mods", isDirectory: true)
+        let dir = docs.appendingPathComponent("test-jeu/mods", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         ModStore.shared.testDir = dir
         try? FileManager.default.removeItem(at: docs.appendingPathComponent("autotest.txt"))
